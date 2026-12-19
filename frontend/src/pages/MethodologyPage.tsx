@@ -95,9 +95,10 @@ const ATTRIBUTIONS = [
     detail: 'Constrained to India (countrycodes=in) with serialized request throttling.',
   },
   {
-    name: 'CARTO Dark Matter',
-    role: 'Planned dark basemap tiles (Phase E map views)',
-    detail: 'Subject to CARTO usage terms and attribution alongside OpenStreetMap contributors.',
+    name: 'OpenStreetMap Standard Tiles',
+    role: 'Dark-filtered basemap tiles for local prototype map views',
+    detail:
+      'Used for low-volume local prototype viewing under the OSMF Tile Usage Policy with required attribution; overridable via VITE_MAP_TILE_URL for production deployments.',
   },
 ];
 
@@ -117,8 +118,8 @@ export function MethodologyPage() {
             </span>
           </CardTitle>
           <CardDescription>
-            End-to-end local prototype data flow distinguishing active Phase C frontend views from
-            pending Phase D–E UI integrations.
+            End-to-end local prototype data flow across the browser client, FastAPI backend,
+            external weather/routing providers, and local ML artifacts.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -39,7 +39,7 @@ export function AppShell({ title, subtitle, children }: AppShellProps) {
           <div className="mx-auto flex max-w-7xl flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <p>
               FrostRoute experimental prototype · Sources: NOAA Global Hourly, Open-Meteo,
-              OpenStreetMap / Nominatim, OSRM, CARTO Dark Matter.
+              OpenStreetMap / Nominatim, OSRM.
             </p>
             <p className="shrink-0">Not validated for forecast inputs or road-level safety.</p>
           </div>

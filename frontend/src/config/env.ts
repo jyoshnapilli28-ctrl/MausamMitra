@@ -4,6 +4,19 @@ export const API_CONFIG = {
   analysisTimeoutMs: parsePositiveInt(import.meta.env.VITE_ANALYSIS_TIMEOUT_MS, 180_000),
 } as const;
 
+export const MAP_CONFIG = {
+  /**
+   * Standard OpenStreetMap raster tiles are used for low-volume local prototype
+   * viewing only, subject to OSMF's Tile Usage Policy. Override via environment
+   * variables for production or higher-volume deployments.
+   */
+  tileUrl: import.meta.env.VITE_MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  tileAttribution:
+    import.meta.env.VITE_MAP_TILE_ATTRIBUTION ||
+    '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
+  maxZoom: 19,
+} as const;
+
 export const PILOT_REGION = {
   minLat: 24,
   maxLat: 33,

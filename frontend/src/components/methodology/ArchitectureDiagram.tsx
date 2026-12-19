@@ -39,7 +39,7 @@ export function ArchitectureDiagram() {
             title="React + TypeScript SPA"
             subtitle="Vite on 127.0.0.1:5173 · TanStack Query, strict runtime response validators."
             accent
-            badge={{ label: 'Phase C Live', tone: 'healthy' }}
+            badge={{ label: 'Implemented', tone: 'healthy' }}
           />
           <ArchNode
             title="Implemented Pages"
@@ -47,9 +47,9 @@ export function ArchitectureDiagram() {
             badge={{ label: 'Active', tone: 'healthy' }}
           />
           <ArchNode
-            title="Verification Status"
-            subtitle="Phase F end-to-end polish & browser verification pending."
-            badge={{ label: 'Phase F', tone: 'info' }}
+            title="Prototype Verification"
+            subtitle="Local automated tests, CSS regression checks, and production build verified. Not deployed for production use."
+            badge={{ label: 'Prototype', tone: 'info' }}
           />
         </div>
 

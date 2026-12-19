@@ -64,6 +64,13 @@
 .leaflet-container {
   background: var(--frost-bg);
   font-family: inherit;
+  z-index: 0;
+}
+
+/* Tone down bright standard OSM raster tiles to match FrostRoute's dark theme
+   without affecting vector route polylines, sample markers, popups, or controls. */
+.frost-dark-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.86) contrast(0.92) saturate(0.65);
 }
 
 .leaflet-control-zoom a,

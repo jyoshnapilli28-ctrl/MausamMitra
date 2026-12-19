@@ -20,10 +20,20 @@ const TITLES: Record<ApiError['kind'], { title: string; variant: AlertVariant }>
 
 export function AnalysisErrorState({ error, contextLabel }: AnalysisErrorStateProps) {
   const meta = TITLES[error.kind];
+  const isDistanceLimitError =
+    error.kind === 'validation' &&
+    /distance|route.*long|too long|exceeds?\s+maximum/i.test(error.message) &&
+    !/600\s*km/i.test(error.message);
 
   return (
     <AlertBanner variant={meta.variant} title={`${contextLabel}: ${meta.title}`} requestId={error.requestId}>
       <p>{error.message}</p>
+      {isDistanceLimitError ? (
+        <p className="mt-1.5 text-[11px] text-frost-muted">
+          Prototype limit: routes must be <strong>600 km or less</strong>. Select closer origin and
+          destination points within Northern India (24°–33°N, 73°–85°E).
+        </p>
+      ) : null}
       {error.fieldErrors.length > 1 ? (
         <ul className="mt-1.5 list-inside list-disc space-y-0.5">
           {error.fieldErrors.map((item) => (
