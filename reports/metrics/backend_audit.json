@@ -1,0 +1,85 @@
+{
+  "generated_at": "2026-12-19T05:47:25.603993+00:00",
+  "source_inventory": {
+    "backend": {
+      "python_files": 18,
+      "source_lines": 1669
+    },
+    "ml": {
+      "python_files": 9,
+      "source_lines": 806
+    },
+    "scripts": {
+      "python_files": 19,
+      "source_lines": 2030
+    },
+    "tests": {
+      "python_files": 2,
+      "source_lines": 434
+    }
+  },
+  "total_python_files": 48,
+  "total_source_lines": 4939,
+  "endpoint_count": 8,
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/"
+    },
+    {
+      "method": "GET",
+      "path": "/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/model/info"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/locations/search"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/weather/forecast"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ml/predict"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/analysis"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scenarios/compare"
+    }
+  ],
+  "models": [
+    {
+      "file": "dummy.joblib",
+      "size_bytes": 585
+    },
+    {
+      "file": "hist_gradient_boosting.joblib",
+      "size_bytes": 320367
+    },
+    {
+      "file": "linear_regression.joblib",
+      "size_bytes": 908
+    },
+    {
+      "file": "random_forest.joblib",
+      "size_bytes": 24068744
+    },
+    {
+      "file": "visibility_classifier.joblib",
+      "size_bytes": 386831
+    }
+  ],
+  "required_files": 20,
+  "missing_files": [],
+  "forecast_validated": false,
+  "road_level_validated": false,
+  "production_ready": false
+}
