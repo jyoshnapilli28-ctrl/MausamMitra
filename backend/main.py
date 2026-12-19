@@ -1,3 +1,4 @@
+from backend.api.geography import router as geography_router
 from datetime import datetime, timezone
 
 from fastapi import FastAPI
@@ -116,6 +117,11 @@ from backend.api.scenarios import router as scenarios_router
 app.include_router(scenarios_router)
 
 
+from backend.api.journey import router as journey_router
+
+app.include_router(journey_router)
+
+
 import logging
 
 from backend.core.middleware import request_middleware
@@ -126,3 +132,6 @@ logging.basicConfig(
 )
 
 app.middleware("http")(request_middleware)
+
+
+app.include_router(geography_router)

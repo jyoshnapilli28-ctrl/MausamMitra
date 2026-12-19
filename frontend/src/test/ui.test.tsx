@@ -131,7 +131,7 @@ describe('Phase A UI primitives and shell', () => {
 
   const primaryRoutes: Array<[string, RegExp]> = [
     ['/', /Every journey/i],
-    ['/journey-planner', /Journey Planner/i],
+    ['/journey-planner', /Your journey begins here/i],
     ['/weather-explorer', /Weather Explorer/i],
     ['/research', /Overview/i],
     ['/research/spatial', /Spatial Intelligence Workspace/i],

@@ -1,0 +1,15 @@
+[
+  {
+    "level": "ADM1",
+    "boundary_id": "IND-ADM1-93758946",
+    "represented_year": "2011",
+    "source": "DataMeet India community",
+    "license": "Creative Commons Attribution 2.5 India (CC BY 2.5 IN)",
+    "license_source": "https://projects.datameet.org/maps/states/",
+    "download_url": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/IND/ADM1/geoBoundaries-IND-ADM1.geojson",
+    "features": 36,
+    "bytes": 46172362,
+    "sha256": "dd6318049544f0d13df2c66a53698e98be4f8b08c13916cce31933cf08dd4c40",
+    "validation_status": "verified"
+  }
+]

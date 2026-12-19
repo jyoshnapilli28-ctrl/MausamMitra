@@ -14,7 +14,8 @@ analysis_lock = Lock()
 
 EXPENSIVE_ENDPOINTS = {
     "/api/v1/analysis",
-    "/api/v1/scenarios/compare"
+    "/api/v1/scenarios/compare",
+    "/api/v1/journey/plan"
 }
 
 

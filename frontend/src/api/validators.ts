@@ -613,3 +613,900 @@ export function validateScenarioComparisonResponse(data: unknown): ScenarioCompa
     disclaimer: asString(obj.disclaimer, 'disclaimer'),
   };
 }
+
+
+function journeyNumber(
+  value: unknown,
+  label: string,
+  min: number,
+  max = Infinity
+): number {
+  const number = asFiniteNumber(value, label);
+
+  if (number < min || number > max) {
+    throw createInvalidResponseError(
+      `Invalid range for ${label}`
+    );
+  }
+
+  return number;
+}
+
+function journeyInteger(
+  value: unknown,
+  label: string,
+  min: number,
+  max = Infinity
+): number {
+  const number = journeyNumber(value, label, min, max);
+
+  if (!Number.isInteger(number)) {
+    throw createInvalidResponseError(
+      `Expected integer for ${label}`
+    );
+  }
+
+  return number;
+}
+
+function journeyTimestamp(
+  value: unknown,
+  label: string
+): string {
+  const timestamp = asString(value, label);
+
+  if (
+    !/(Z|[+-]\d{2}:\d{2})$/.test(timestamp) ||
+    !Number.isFinite(Date.parse(timestamp))
+  ) {
+    throw createInvalidResponseError(
+      `Invalid timestamp for ${label}`
+    );
+  }
+
+  return timestamp;
+}
+
+function journeyCoordinates(
+  value: unknown,
+  label: string
+) {
+  const obj = asObject(value, label);
+
+  return {
+    latitude: journeyNumber(
+      obj.latitude, `${label}.latitude`, -90, 90
+    ),
+    longitude: journeyNumber(
+      obj.longitude, `${label}.longitude`, -180, 180
+    ),
+  };
+}
+
+function journeyNotRequested(
+  value: unknown,
+  label: string
+): 'not_requested' {
+  if (value !== 'not_requested') {
+    throw createInvalidResponseError(
+      `Unexpected status for ${label}`
+    );
+  }
+
+  return value;
+}
+
+
+function validateJourneyLocation(
+  value: unknown
+): import('./types').JourneyLocation | undefined {
+
+  if (value === undefined) {
+    return undefined;
+  }
+
+  const obj = asObject(value, 'journey location');
+
+  const nullableString = (
+    value: unknown,
+    label: string
+  ): string | null => {
+    return value === null
+      ? null
+      : asString(value, label);
+  };
+
+  const status = obj.status;
+
+  if (status !== 'available' &&
+      status !== 'unavailable') {
+    throw createInvalidResponseError(
+      'Invalid locality status'
+    );
+  }
+
+  const locality = nullableString(
+    obj.locality, 'locality'
+  );
+
+  const distance = obj.distance_km === null
+    ? null
+    : journeyNumber(
+        obj.distance_km,
+        'locality distance',
+        0,
+        25
+      );
+
+  if (
+    obj.approximate !== true ||
+    (status === 'available' &&
+      (!locality || distance === null)) ||
+    (status === 'unavailable' &&
+      (locality !== null || distance !== null))
+  ) {
+    throw createInvalidResponseError(
+      'Inconsistent locality information'
+    );
+  }
+
+  return {
+    locality,
+    district: nullableString(
+      obj.district, 'district'
+    ),
+    state: nullableString(
+      obj.state, 'state'
+    ),
+    geonameid: nullableString(
+      obj.geonameid, 'geonameid'
+    ),
+    distance_km: distance,
+    feature_code: nullableString(
+      obj.feature_code, 'feature_code'
+    ),
+    display_name: asString(
+      obj.display_name, 'display_name'
+    ),
+    status,
+    approximate: true,
+    source: asString(obj.source, 'locality source'),
+  };
+}
+
+
+function validateJourneyGeographySummary(
+  value: unknown,
+  samples: import('./types').JourneySample[]
+): import('./types').JourneyGeographySummary {
+
+  const obj = asObject(value, 'geography summary');
+
+  const total = journeyInteger(
+    obj.total_samples, 'total_samples', 1, 36
+  );
+
+  const resolved = journeyInteger(
+    obj.resolved_samples, 'resolved_samples', 0, total
+  );
+
+  const stateOnly = journeyInteger(
+    obj.state_only_samples,
+    'state_only_samples', 0, total
+  );
+
+  const unavailable = journeyInteger(
+    obj.unavailable_samples,
+    'unavailable_samples', 0, total
+  );
+
+  const coverage = journeyNumber(
+    obj.coverage_pct, 'coverage_pct', 0, 100
+  );
+
+  if (
+    total !== samples.length ||
+    samples.some(s => !s.location) ||
+    resolved + stateOnly + unavailable !== total ||
+    resolved !== samples.filter(
+      s => Boolean(s.location?.locality)
+    ).length ||
+    stateOnly !== samples.filter(
+      s => !s.location?.locality &&
+           Boolean(s.location?.state)
+    ).length ||
+    unavailable !== samples.filter(
+      s => !s.location?.locality &&
+           !s.location?.state
+    ).length ||
+    Math.abs(coverage - resolved / total * 100)
+      > 0.011 ||
+    obj.approximate !== true ||
+    obj.external_lookup_requests !== 0
+  ) {
+    throw createInvalidResponseError(
+      'Inconsistent geography coverage'
+    );
+  }
+
+  return {
+    provider: asString(obj.provider, 'provider'),
+    method: asString(obj.method, 'method'),
+    total_samples: total,
+    resolved_samples: resolved,
+    state_only_samples: stateOnly,
+    unavailable_samples: unavailable,
+    unique_coordinates: journeyInteger(
+      obj.unique_coordinates,
+      'unique_coordinates', 1, total
+    ),
+    coverage_pct: coverage,
+    approximate: true,
+    external_lookup_requests: 0,
+    disclaimer: asString(
+      obj.disclaimer, 'geography disclaimer'
+    ),
+  };
+}
+
+export function validateJourneyResponse(
+  data: unknown
+): import('./types').JourneyResponse {
+
+  const obj = asObject(data, 'journey');
+
+  const weatherStatus = journeyWeatherStatus(
+    obj.weather_status
+  );
+
+  if (obj.status !== 'routes_ready') {
+    throw createInvalidResponseError(
+      'Unexpected journey status'
+    );
+  }
+
+  const routes: import('./types').JourneyRoute[] =
+    asArray(obj.routes, 'routes').map((item, index) => {
+
+      const label = `routes[${index}]`;
+      const route = asObject(item, label);
+
+      const geometry = validateLineString(
+        route.geometry,
+        `${label}.geometry`
+      );
+
+      for (const [lon, lat] of geometry.coordinates) {
+        journeyNumber(lon, 'geometry.longitude', -180, 180);
+        journeyNumber(lat, 'geometry.latitude', -90, 90);
+      }
+
+      const distance = journeyNumber(
+        route.distance_km, 'distance_km', 0.000001, 5000
+      );
+
+      const duration = journeyNumber(
+        route.duration_minutes, 'duration_minutes', 0.000001
+      );
+
+      const departure = journeyTimestamp(
+        route.estimated_departure, 'estimated_departure'
+      );
+
+      const arrival = journeyTimestamp(
+        route.estimated_arrival, 'estimated_arrival'
+      );
+
+      const samples = asArray(
+        route.samples, `${label}.samples`
+      ).map((item, sampleIndex) => {
+
+        const sample = asObject(item, 'sample');
+
+        const sampleWeatherStatus = journeyWeatherStatus(
+          sample.weather_status
+        );
+
+        const estimatedTimestamp = journeyTimestamp(
+          sample.estimated_timestamp,
+          `samples[${sampleIndex}].estimated_timestamp`
+        );
+
+        const forecast = validateJourneyForecast(
+          sample.forecast,
+          sampleWeatherStatus,
+          estimatedTimestamp
+        );
+
+        return {
+          ...journeyCoordinates(sample, 'sample'),
+
+          sample_id: journeyInteger(
+            sample.sample_id, 'sample_id', 1, 36
+          ),
+
+          distance_from_origin_km: journeyNumber(
+            sample.distance_from_origin_km,
+            'distance_from_origin_km',
+            0
+          ),
+
+          geometry_fraction: journeyNumber(
+            sample.geometry_fraction,
+            'geometry_fraction',
+            0,
+            1
+          ),
+
+          estimated_elapsed_minutes: journeyNumber(
+            sample.estimated_elapsed_minutes,
+            'estimated_elapsed_minutes',
+            0,
+            duration + 0.01
+          ),
+
+          estimated_timestamp: journeyTimestamp(
+            sample.estimated_timestamp,
+            `samples[${sampleIndex}].estimated_timestamp`
+          ),
+
+          weather_status: sampleWeatherStatus,
+          ...(forecast ? { forecast } : {}),
+          ...(sample.location !== undefined
+            ? {
+                location: validateJourneyLocation(
+                  sample.location
+                )!
+              }
+            : {}),
+
+        };
+      });
+
+      const sampleCount = journeyInteger(
+        route.sample_count, 'sample_count', 2, 36
+      );
+
+      if (
+        sampleCount !== samples.length ||
+        samples[0]?.geometry_fraction !== 0 ||
+        samples[samples.length - 1]?.geometry_fraction !== 1
+      ) {
+        throw createInvalidResponseError(
+          'Invalid journey sample coverage'
+        );
+      }
+
+      for (let i = 0; i < samples.length; i++) {
+        const current = samples[i];
+        const previous = samples[i - 1];
+
+        if (!current || current.sample_id !== i + 1) {
+          throw createInvalidResponseError(
+            'Invalid sample sequence'
+          );
+        }
+
+        if (
+          previous &&
+          (
+            current.geometry_fraction <
+              previous.geometry_fraction ||
+            current.distance_from_origin_km <
+              previous.distance_from_origin_km ||
+            Date.parse(current.estimated_timestamp) <
+              Date.parse(previous.estimated_timestamp)
+          )
+        ) {
+          throw createInvalidResponseError(
+            'Invalid sample ordering'
+          );
+        }
+      }
+
+      const geometryPoints = journeyInteger(
+        route.geometry_points, 'geometry_points', 2
+      );
+
+      if (
+        geometryPoints !== geometry.coordinates.length ||
+        Date.parse(arrival) <= Date.parse(departure)
+      ) {
+        throw createInvalidResponseError(
+          'Invalid route metadata'
+        );
+      }
+
+      return {
+        route_id: asString(route.route_id, 'route_id'),
+        distance_km: distance,
+        duration_minutes: duration,
+        geometry,
+        geometry_points: geometryPoints,
+        provider: asString(route.provider, 'provider'),
+        traffic_validated: asBoolean(
+          route.traffic_validated, 'traffic_validated'
+        ),
+        disclaimer: asString(route.disclaimer, 'disclaimer'),
+        estimated_departure: departure,
+        estimated_arrival: arrival,
+        sampling_interval_km: journeyNumber(
+          route.sampling_interval_km,
+          'sampling_interval_km',
+          20
+        ),
+        sample_count: sampleCount,
+        samples,
+        ...(weatherStatus !== 'not_requested'
+          ? {
+              weather_summary: validateJourneyCoverage(
+                route.weather_summary,
+                samples
+              ),
+            }
+          : {}),
+      };
+    });
+
+  const plannedRoutes = journeyInteger(
+    obj.planned_routes, 'planned_routes', 1, 3
+  );
+
+  const availableRoutes = journeyInteger(
+    obj.available_routes, 'available_routes', plannedRoutes
+  );
+
+  const totalSamples = journeyInteger(
+    obj.total_samples, 'total_samples', 2, 36
+  );
+
+  if (
+    plannedRoutes !== routes.length ||
+    totalSamples !== routes.reduce(
+      (sum, route) => sum + route.sample_count, 0
+    ) ||
+    new Set(routes.map(route => route.route_id)).size
+      !== routes.length
+  ) {
+    throw createInvalidResponseError(
+      'Inconsistent journey response totals'
+    );
+  }
+
+  const attribution = asObject(
+    obj.attribution, 'attribution'
+  );
+
+  return {
+    application: asString(obj.application, 'application'),
+    planner_version: asString(
+      obj.planner_version, 'planner_version'
+    ),
+    status: 'routes_ready',
+    origin: journeyCoordinates(obj.origin, 'origin'),
+    destination: journeyCoordinates(
+      obj.destination, 'destination'
+    ),
+    departure_time: journeyTimestamp(
+      obj.departure_time, 'departure_time'
+    ),
+    generated_at: journeyTimestamp(
+      obj.generated_at, 'generated_at'
+    ),
+    available_routes: availableRoutes,
+    planned_routes: plannedRoutes,
+    total_samples: totalSamples,
+    routes,
+
+    skipped_routes: asArray(
+      obj.skipped_routes, 'skipped_routes'
+    ).map(item => {
+      const skipped = asObject(item, 'skipped_route');
+
+      return {
+        route_id: asString(skipped.route_id, 'route_id'),
+        reason: asString(skipped.reason, 'reason'),
+      };
+    }),
+
+    weather_status: weatherStatus,
+    ...(obj.geography_summary !== undefined
+      ? {
+          geography_summary:
+            validateJourneyGeographySummary(
+              obj.geography_summary,
+              routes.flatMap(route => route.samples)
+            ),
+        }
+      : {}),
+
+    ...(weatherStatus !== 'not_requested'
+      ? {
+          weather_summary: validateJourneyWeatherSummary(
+            obj.weather_summary,
+            weatherStatus,
+            routes.flatMap(route => route.samples)
+          ),
+        }
+      : (() => {
+          validateJourneyWeatherSummary(
+            obj.weather_summary,
+            weatherStatus,
+            routes.flatMap(route => route.samples)
+          );
+          return {};
+        })()),
+
+    ml_status: journeyNotRequested(
+      obj.ml_status, 'ml_status'
+    ),
+
+    traffic_validated: asBoolean(
+      obj.traffic_validated, 'traffic_validated'
+    ),
+
+    road_level_validated: asBoolean(
+      obj.road_level_validated, 'road_level_validated'
+    ),
+
+    attribution: {
+      maps: asString(attribution.maps, 'attribution.maps'),
+      ...(attribution.localities !== undefined
+        ? {
+            localities: asString(
+              attribution.localities,
+              'attribution.localities'
+            ),
+          }
+        : {}),
+      ...(attribution.boundaries !== undefined
+        ? {
+            boundaries: asString(
+              attribution.boundaries,
+              'attribution.boundaries'
+            ),
+          }
+        : {}),
+
+      routing: asString(
+        attribution.routing, 'attribution.routing'
+      ),
+      ...(weatherStatus !== 'not_requested'
+        ? {
+            weather: asString(
+              attribution.weather,
+              'attribution.weather'
+            ),
+          }
+        : {}),
+    },
+
+    disclaimer: asString(obj.disclaimer, 'disclaimer'),
+  };
+}
+
+const JOURNEY_WEATHER_LIMITS = {
+  temperature_c: [-100, 70],
+  dew_point_c: [-100, 70],
+  relative_humidity_pct: [0, 100],
+  feels_like_c: [-150, 100],
+  precipitation_probability_pct: [0, 100],
+  precipitation_mm: [0, Infinity],
+  rain_mm: [0, Infinity],
+  snowfall_cm: [0, Infinity],
+  weather_code: [0, 99],
+  cloud_cover_pct: [0, 100],
+  provider_visibility_m: [0, Infinity],
+  wind_speed_ms: [0, Infinity],
+  wind_gusts_ms: [0, Infinity],
+  is_day: [0, 1],
+} as const;
+
+function journeyWeatherStatus(
+  value: unknown
+): import('./types').JourneyWeatherStatus {
+  if (
+    value === 'not_requested' ||
+    value === 'available' ||
+    value === 'partial' ||
+    value === 'unavailable'
+  ) {
+    return value;
+  }
+
+  throw createInvalidResponseError(
+    'Invalid journey weather status'
+  );
+}
+
+function validateJourneyWeatherValues(
+  value: unknown
+): import('./types').JourneyWeatherValues {
+
+  const obj = asObject(value, 'journey weather');
+  const result: Record<string, number | null> = {};
+
+  for (const [field, limits] of Object.entries(
+    JOURNEY_WEATHER_LIMITS
+  )) {
+
+    if (obj[field] === null) {
+      result[field] = null;
+      continue;
+    }
+
+    result[field] = journeyNumber(
+      obj[field],
+      field,
+      limits[0],
+      limits[1]
+    );
+  }
+
+  if (
+    result.weather_code !== null &&
+    optionalWeatherCode(result.weather_code) === null
+  ) {
+    throw createInvalidResponseError(
+      'Invalid weather condition code'
+    );
+  }
+
+  if (
+    result.is_day !== null &&
+    result.is_day !== 0 &&
+    result.is_day !== 1
+  ) {
+    throw createInvalidResponseError(
+      'Invalid daylight indicator'
+    );
+  }
+
+  return result as unknown as
+    import('./types').JourneyWeatherValues;
+}
+
+function validateJourneyForecast(
+  value: unknown,
+  expectedStatus: import('./types').JourneyWeatherStatus,
+  estimatedTimestamp: string
+): import('./types').JourneyForecast | undefined {
+
+  if (expectedStatus === 'not_requested') {
+    if (value !== undefined) {
+      throw createInvalidResponseError(
+        'Unexpected journey forecast'
+      );
+    }
+    return undefined;
+  }
+
+  const obj = asObject(value, 'journey forecast');
+  const status = journeyWeatherStatus(obj.status);
+
+  if (status !== expectedStatus) {
+    throw createInvalidResponseError(
+      'Inconsistent forecast status'
+    );
+  }
+
+  if (status === 'unavailable') {
+    return {
+      status,
+      reason: asString(obj.reason, 'forecast reason'),
+    };
+  }
+
+  const weather = validateJourneyWeatherValues(
+    obj.weather
+  );
+
+  const forecastTimestamp = journeyTimestamp(
+    obj.forecast_timestamp,
+    'forecast_timestamp'
+  );
+
+  const difference = journeyNumber(
+    obj.time_difference_minutes,
+    'time_difference_minutes',
+    0,
+    30
+  );
+
+  const actualDifference = Math.abs(
+    Date.parse(forecastTimestamp) -
+    Date.parse(estimatedTimestamp)
+  ) / 60000;
+
+  if (
+    actualDifference > 30.001 ||
+    Math.abs(actualDifference - difference) > 0.02
+  ) {
+    throw createInvalidResponseError(
+      'Inconsistent forecast timestamp'
+    );
+  }
+
+  const missing = Object.entries(weather)
+    .filter(([, value]) => value === null)
+    .map(([field]) => field);
+
+  const declaredMissing = asArray(
+    obj.missing_fields,
+    'missing_fields'
+  ).map(value => asString(value, 'missing field'));
+
+  if (
+    declaredMissing.length !== missing.length ||
+    new Set(declaredMissing).size !== missing.length ||
+    missing.some(field => !declaredMissing.includes(field))
+  ) {
+    throw createInvalidResponseError(
+      'Inconsistent missing weather fields'
+    );
+  }
+
+  if (
+    (status === 'available' && missing.length !== 0) ||
+    (status === 'partial' &&
+      (missing.length === 0 ||
+       missing.length === Object.keys(weather).length))
+  ) {
+    throw createInvalidResponseError(
+      'Inconsistent weather completeness'
+    );
+  }
+
+  return {
+    status,
+    forecast_timestamp: forecastTimestamp,
+    time_difference_minutes: difference,
+    weather,
+    missing_fields: missing,
+    grid_latitude: journeyNumber(
+      obj.grid_latitude, 'grid_latitude', -90, 90
+    ),
+    grid_longitude: journeyNumber(
+      obj.grid_longitude, 'grid_longitude', -180, 180
+    ),
+    grid_distance_km: journeyNumber(
+      obj.grid_distance_km, 'grid_distance_km', 0, 50
+    ),
+  };
+}
+
+function validateJourneyCoverage(
+  value: unknown,
+  samples: import('./types').JourneySample[]
+): import('./types').JourneyWeatherCoverage {
+
+  const obj = asObject(value, 'weather coverage');
+
+  const total = journeyInteger(
+    obj.total_samples, 'total_samples', 1, 36
+  );
+
+  const available = journeyInteger(
+    obj.available_samples, 'available_samples', 0, total
+  );
+
+  const partial = journeyInteger(
+    obj.partial_samples, 'partial_samples', 0, total
+  );
+
+  const unavailable = journeyInteger(
+    obj.unavailable_samples, 'unavailable_samples', 0, total
+  );
+
+  const coverage = journeyNumber(
+    obj.coverage_pct, 'coverage_pct', 0, 100
+  );
+
+  if (
+    total !== samples.length ||
+    available + partial + unavailable !== total ||
+    available !== samples.filter(
+      s => s.weather_status === 'available'
+    ).length ||
+    partial !== samples.filter(
+      s => s.weather_status === 'partial'
+    ).length ||
+    unavailable !== samples.filter(
+      s => s.weather_status === 'unavailable'
+    ).length ||
+    Math.abs(
+      coverage - 100 * (available + partial) / total
+    ) > 0.011
+  ) {
+    throw createInvalidResponseError(
+      'Inconsistent weather coverage'
+    );
+  }
+
+  return {
+    total_samples: total,
+    available_samples: available,
+    partial_samples: partial,
+    unavailable_samples: unavailable,
+    coverage_pct: coverage,
+  };
+}
+
+function validateJourneyWeatherSummary(
+  value: unknown,
+  status: import('./types').JourneyWeatherStatus,
+  samples: import('./types').JourneySample[]
+): import('./types').JourneyWeatherSummary | undefined {
+
+  if (status === 'not_requested') {
+
+    if (
+      value !== undefined ||
+      samples.some(
+        s => s.weather_status !== 'not_requested'
+      )
+    ) {
+      throw createInvalidResponseError(
+        'Unexpected weather enrichment'
+      );
+    }
+
+    return undefined;
+  }
+
+  const obj = asObject(value, 'weather summary');
+
+  const coverage = validateJourneyCoverage(
+    obj,
+    samples
+  );
+
+  const expectedStatus =
+    coverage.available_samples === coverage.total_samples
+      ? 'available'
+      : coverage.available_samples +
+          coverage.partial_samples > 0
+        ? 'partial'
+        : 'unavailable';
+
+  if (
+    obj.status !== status ||
+    status !== expectedStatus
+  ) {
+    throw createInvalidResponseError(
+      'Inconsistent overall weather status'
+    );
+  }
+
+  const uniqueLocations = journeyInteger(
+    obj.unique_locations,
+    'unique_locations',
+    1,
+    coverage.total_samples
+  );
+
+  const requestCount = journeyInteger(
+    obj.request_count,
+    'request_count',
+    1,
+    3
+  );
+
+  return {
+    ...coverage,
+    status,
+    provider: asString(obj.provider, 'weather provider'),
+    retrieved_at: journeyTimestamp(
+      obj.retrieved_at, 'retrieved_at'
+    ),
+    request_count: requestCount,
+    unique_locations: uniqueLocations,
+    road_level_validated: asBoolean(
+      obj.road_level_validated,
+      'road_level_validated'
+    ),
+    disclaimer: asString(
+      obj.disclaimer, 'weather disclaimer'
+    ),
+  };
+}

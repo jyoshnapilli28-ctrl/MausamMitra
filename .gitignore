@@ -52,3 +52,8 @@ dist/
 *.tsbuildinfo
 .env.local
 .env.*.local
+
+# Downloaded geographical boundaries
+/data/geospatial/boundaries/
+
+/data/geospatial/localities/

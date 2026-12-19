@@ -312,3 +312,153 @@ export interface ScenarioComparisonResponse {
   attribution: Attribution;
   disclaimer: string;
 }
+
+
+/** POST /api/v1/journey/plan */
+
+export interface JourneyRequest {
+  origin: Coordinates;
+  destination: Coordinates;
+  departure_time: string;
+  include_weather?: boolean;
+}
+
+
+export interface JourneyLocation {
+  locality: string | null;
+  district: string | null;
+  state: string | null;
+  geonameid: string | null;
+  distance_km: number | null;
+  feature_code: string | null;
+  display_name: string;
+  status: 'available' | 'unavailable';
+  approximate: boolean;
+  source: string;
+}
+
+export interface JourneyGeographySummary {
+  provider: string;
+  method: string;
+  total_samples: number;
+  resolved_samples: number;
+  state_only_samples: number;
+  unavailable_samples: number;
+  unique_coordinates: number;
+  coverage_pct: number;
+  approximate: boolean;
+  external_lookup_requests: number;
+  disclaimer: string;
+}
+
+export interface JourneySample extends Coordinates {
+  location?: JourneyLocation;
+  sample_id: number;
+  distance_from_origin_km: number;
+  geometry_fraction: number;
+  estimated_elapsed_minutes: number;
+  estimated_timestamp: string;
+  weather_status: JourneyWeatherStatus;
+  forecast?: JourneyForecast;
+}
+
+export interface JourneyRoute {
+  route_id: string;
+  distance_km: number;
+  duration_minutes: number;
+  geometry: GeoJsonLineString;
+  geometry_points: number;
+  provider: string;
+  traffic_validated: boolean;
+  disclaimer: string;
+  estimated_departure: string;
+  estimated_arrival: string;
+  sampling_interval_km: number;
+  sample_count: number;
+  samples: JourneySample[];
+  weather_summary?: JourneyWeatherCoverage;
+}
+
+export interface JourneyResponse {
+  geography_summary?: JourneyGeographySummary;
+  application: string;
+  planner_version: string;
+  status: 'routes_ready';
+  origin: Coordinates;
+  destination: Coordinates;
+  departure_time: string;
+  generated_at: string;
+  available_routes: number;
+  planned_routes: number;
+  total_samples: number;
+  routes: JourneyRoute[];
+  skipped_routes: SkippedRoute[];
+  weather_status: JourneyWeatherStatus;
+  weather_summary?: JourneyWeatherSummary;
+  ml_status: 'not_requested';
+  traffic_validated: boolean;
+  road_level_validated: boolean;
+  attribution: {
+    maps: string;
+    routing: string;
+    weather?: string;
+    localities?: string;
+    boundaries?: string;
+  };
+  disclaimer: string;
+}
+
+
+export type JourneyWeatherStatus =
+  | 'not_requested'
+  | 'available'
+  | 'partial'
+  | 'unavailable';
+
+export interface JourneyWeatherValues {
+  temperature_c: number | null;
+  dew_point_c: number | null;
+  relative_humidity_pct: number | null;
+  feels_like_c: number | null;
+  precipitation_probability_pct: number | null;
+  precipitation_mm: number | null;
+  rain_mm: number | null;
+  snowfall_cm: number | null;
+  weather_code: number | null;
+  cloud_cover_pct: number | null;
+  provider_visibility_m: number | null;
+  wind_speed_ms: number | null;
+  wind_gusts_ms: number | null;
+  is_day: number | null;
+}
+
+export interface JourneyForecast {
+  status: Exclude<JourneyWeatherStatus, 'not_requested'>;
+  forecast_timestamp?: string;
+  time_difference_minutes?: number;
+  weather?: JourneyWeatherValues;
+  missing_fields?: string[];
+  reason?: string;
+  grid_latitude?: number;
+  grid_longitude?: number;
+  grid_distance_km?: number;
+}
+
+export interface JourneyWeatherCoverage {
+  total_samples: number;
+  available_samples: number;
+  partial_samples: number;
+  unavailable_samples: number;
+  coverage_pct: number;
+}
+
+export interface JourneyWeatherSummary
+  extends JourneyWeatherCoverage {
+  status: Exclude<JourneyWeatherStatus, 'not_requested'>;
+  provider: string;
+  retrieved_at: string;
+  request_count: number;
+  unique_locations: number;
+  road_level_validated: boolean;
+  disclaimer: string;
+}

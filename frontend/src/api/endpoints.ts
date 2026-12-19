@@ -1,6 +1,8 @@
 import { API_CONFIG } from '@/config/env';
 import { apiRequest } from './client';
 import type {
+  JourneyRequest,
+  JourneyResponse,
   AnalysisRequest,
   AnalysisResponse,
   HealthResponse,
@@ -15,6 +17,7 @@ import type {
   WeatherRequest,
 } from './types';
 import {
+  validateJourneyResponse,
   validateAnalysisResponse,
   validateHealthResponse,
   validateLocationSearchResponse,
@@ -148,5 +151,26 @@ export function compareScenarios(
     timeoutMs: options?.timeoutMs ?? API_CONFIG.analysisTimeoutMs,
     baseUrl: options?.baseUrl,
     validate: validateScenarioComparisonResponse,
+  });
+}
+
+
+/** POST /api/v1/journey/plan */
+export function planJourney(
+  payload: JourneyRequest,
+  options?: EndpointOptions
+): Promise<JourneyResponse> {
+  return apiRequest({
+    method: 'POST',
+    path: '/api/v1/journey/plan',
+    body: payload,
+    signal: options?.signal,
+    timeoutMs: options?.timeoutMs ??
+      Math.max(
+        API_CONFIG.timeoutMs,
+        payload.include_weather ? 180000 : 60000
+      ),
+    baseUrl: options?.baseUrl,
+    validate: validateJourneyResponse,
   });
 }
