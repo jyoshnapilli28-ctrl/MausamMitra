@@ -1,0 +1,138 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+import { AppErrorBoundary, AppRoutes, RouteLoadingFallback } from '@/App';
+import { DisclaimerBanner } from '@/components/layout/DisclaimerBanner';
+import { AlertBanner } from '@/components/ui/AlertBanner';
+import { DataTable } from '@/components/ui/DataTable';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { MetricCard } from '@/components/ui/MetricCard';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+
+function renderAppRoute(initialEntry: string) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: 0 },
+      mutations: { retry: false },
+    },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
+describe('Phase A UI primitives and shell', () => {
+  it('renders scientific integrity disclaimer banner', () => {
+    render(<DisclaimerBanner />);
+    expect(screen.getByText(/Experimental Prototype:/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Zero experimental flags do not indicate safe travel conditions/i)
+    ).toBeInTheDocument();
+  });
+
+  it('renders MetricCard with value, unit, and provenance badge', () => {
+    render(
+      <MetricCard
+        label="Cleaned observations"
+        value="307,313"
+        unit="rows"
+        detail="2021–2025"
+        provenance="historical"
+      />
+    );
+    expect(screen.getByText('307,313')).toBeInTheDocument();
+    expect(screen.getByText('rows')).toBeInTheDocument();
+    expect(screen.getByText('Historical Eval')).toBeInTheDocument();
+  });
+
+  it('renders StatusBadge text', () => {
+    render(<StatusBadge tone="experimental">Score (uncalibrated)</StatusBadge>);
+    expect(screen.getByText('Score (uncalibrated)')).toBeInTheDocument();
+  });
+
+  it('renders AlertBanner with alert role and request id', () => {
+    render(
+      <AlertBanner variant="busy" title="Analysis engine busy" requestId="req-123">
+        <p>Please wait before retrying manually.</p>
+      </AlertBanner>
+    );
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText('Request ID: req-123')).toBeInTheDocument();
+  });
+
+  it('renders EmptyState and DataTable empty fallback', () => {
+    render(
+      <>
+        <EmptyState title="No route analyzed" description="Select origin and destination." />
+        <DataTable
+          caption="Sample rows"
+          columns={[{ key: 'id', header: 'ID', render: (r: { id: number }) => r.id }]}
+          rows={[]}
+          rowKey={(r) => r.id}
+          emptyMessage="Nothing yet"
+        />
+      </>
+    );
+    expect(screen.getByText('No route analyzed')).toBeInTheDocument();
+    expect(screen.getByText('Nothing yet')).toBeInTheDocument();
+  });
+
+  it('renders AppRoutes overview and navigates to workspace route', async () => {
+    renderAppRoute('/workspace');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Spatial Intelligence Workspace/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Methodology/i })).toBeInTheDocument();
+  });
+
+  it('renders accessible Suspense loading fallback', () => {
+    render(<RouteLoadingFallback />);
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(screen.getByText(/Loading page/i)).toBeInTheDocument();
+  });
+
+  it('catches render errors inside AppErrorBoundary', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    function BrokenChild(): never {
+      throw new Error('Synthetic render failure');
+    }
+
+    try {
+      render(
+        <AppErrorBoundary>
+          <BrokenChild />
+        </AppErrorBoundary>
+      );
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByText('Application error')).toBeInTheDocument();
+      expect(screen.getByText('Synthetic render failure')).toBeInTheDocument();
+    } finally {
+      consoleSpy.mockRestore();
+    }
+  });
+
+  it('lazy-loads all six application routes', async () => {
+    const routes: Array<[string, RegExp]> = [
+      ['/', /Overview/i],
+      ['/data', /Data Explorer/i],
+      ['/methodology', /Methodology/i],
+      ['/ml-lab', /ML Laboratory/i],
+      ['/workspace', /Spatial Intelligence Workspace/i],
+      ['/scenarios', /Scenario Comparison/i],
+    ];
+
+    for (const [path, heading] of routes) {
+      const { unmount } = renderAppRoute(path);
+      expect(
+        await screen.findByRole('heading', { level: 1, name: heading })
+      ).toBeInTheDocument();
+      unmount();
+    }
+  });
+});

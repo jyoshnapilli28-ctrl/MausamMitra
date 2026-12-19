@@ -1,0 +1,32 @@
+export const API_CONFIG = {
+  baseUrl: (import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000').replace(/\/+$/, ''),
+  timeoutMs: parsePositiveInt(import.meta.env.VITE_API_TIMEOUT_MS, 30_000),
+  analysisTimeoutMs: parsePositiveInt(import.meta.env.VITE_ANALYSIS_TIMEOUT_MS, 180_000),
+} as const;
+
+export const PILOT_REGION = {
+  minLat: 24,
+  maxLat: 33,
+  minLon: 73,
+  maxLon: 85,
+  timezone: 'Asia/Kolkata',
+  timezoneLabel: 'IST (UTC+05:30)',
+} as const;
+
+export const PROTOTYPE_LIMITS = {
+  maxDistanceKm: 600,
+  minIntervalKm: 20,
+  maxIntervalKm: 100,
+  defaultIntervalKm: 30,
+  maxAnalysisRoutes: 2,
+  maxAnalysisSamples: 40,
+  maxScenarioSamples: 32,
+  minScenarioTimes: 2,
+  maxScenarioTimes: 3,
+} as const;
+
+function parsePositiveInt(raw: string | undefined, fallback: number): number {
+  if (!raw) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}

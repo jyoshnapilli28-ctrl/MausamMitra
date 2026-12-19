@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --frost-bg: #0b1120;
+  --frost-surface: #172338;
+  --frost-elevated: #1e2e48;
+  --frost-border: #263854;
+  --frost-accent: #38bdf8;
+  --frost-accent-alt: #67e8f9;
+  --frost-text: #f1f5f9;
+  --frost-muted: #94a3b8;
+  --frost-ml: #c084fc;
+  --frost-warn: #f59e0b;
+  --frost-danger: #f87171;
+  --frost-ok: #34d399;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: var(--frost-bg);
+    color: var(--frost-text);
+  }
+
+  body {
+    font-family:
+      Inter,
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--frost-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-frost-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-frost-bg focus:shadow-lg;
+  }
+
+  .frost-panel {
+    @apply rounded-xl border border-frost-border bg-frost-surface shadow-card;
+  }
+
+  .frost-num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Dark theme adjustments for Leaflet controls & popups */
+.leaflet-container {
+  background: var(--frost-bg);
+  font-family: inherit;
+}
+
+.leaflet-control-zoom a,
+.leaflet-bar a {
+  background-color: var(--frost-surface) !important;
+  color: var(--frost-text) !important;
+  border-color: var(--frost-border) !important;
+}
+
+.leaflet-control-zoom a:hover,
+.leaflet-bar a:hover {
+  background-color: var(--frost-elevated) !important;
+  color: var(--frost-accent-alt) !important;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background-color: var(--frost-surface);
+  color: var(--frost-text);
+  border: 1px solid var(--frost-border);
+  box-shadow: 0 10px 25px rgba(2, 6, 23, 0.55);
+}
+
+.leaflet-control-attribution {
+  background: rgba(11, 17, 32, 0.85) !important;
+  color: var(--frost-muted) !important;
+  font-size: 11px !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--frost-accent) !important;
+}
+
+/* Subtle dark scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #334a6e #0b1120;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
