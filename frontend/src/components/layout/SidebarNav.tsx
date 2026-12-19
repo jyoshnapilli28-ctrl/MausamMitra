@@ -19,37 +19,43 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   {
-    to: '/',
+    to: '/research',
     label: 'Overview',
     description: 'System status & verified summary',
     Icon: Activity,
   },
   {
-    to: '/workspace',
+    to: '/research/winter-intelligence',
+    label: 'Winter Intelligence',
+    description: 'Indian regions & pilot cities',
+    Icon: Snowflake,
+  },
+  {
+    to: '/research/spatial',
     label: 'Spatial Workspace',
     description: 'Route sampling & visibility profile',
     Icon: MapIcon,
   },
   {
-    to: '/scenarios',
+    to: '/research/scenarios',
     label: 'Scenario Comparison',
     description: 'Compare 2–3 reference times',
     Icon: Clock,
   },
   {
-    to: '/ml-lab',
+    to: '/research/ml-lab',
     label: 'ML Laboratory',
     description: 'Evaluation metrics & playground',
     Icon: FlaskConical,
   },
   {
-    to: '/data',
+    to: '/research/data',
     label: 'Data Explorer',
     description: 'NOAA dataset & EDA figures',
     Icon: Database,
   },
   {
-    to: '/methodology',
+    to: '/research/methodology',
     label: 'Methodology',
     description: 'Pipeline, limits & attribution',
     Icon: BookOpen,
@@ -82,7 +88,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <NavLink
             key={to}
             to={to}
-            end={to === '/'}
+            end={to === '/research'}
             onClick={onNavigate}
             className={({ isActive }) =>
               [

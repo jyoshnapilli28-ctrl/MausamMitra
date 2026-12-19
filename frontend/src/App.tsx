@@ -25,6 +25,12 @@ const WeatherExplorerPage = lazy(() =>
 const OverviewPage = lazy(() =>
   import('@/pages/OverviewPage').then((m) => ({ default: m.OverviewPage }))
 );
+const WinterIntelligencePage = lazy(() =>
+  import('@/pages/WinterIntelligencePage').then(
+    (m) => ({ default: m.WinterIntelligencePage })
+  )
+);
+
 const SpatialWorkspacePage = lazy(() =>
   import('@/pages/SpatialWorkspacePage').then((m) => ({ default: m.SpatialWorkspacePage }))
 );
@@ -109,6 +115,7 @@ export function AppRoutes() {
         <Route path="/weather-explorer" element={<WeatherExplorerPage />} />
 
         <Route path="/research" element={<OverviewPage />} />
+        <Route path="/research/winter-intelligence" element={<WinterIntelligencePage />} />
         <Route path="/research/spatial" element={<SpatialWorkspacePage />} />
         <Route path="/research/scenarios" element={<ScenarioComparisonPage />} />
         <Route path="/research/ml-lab" element={<MlLaboratoryPage />} />

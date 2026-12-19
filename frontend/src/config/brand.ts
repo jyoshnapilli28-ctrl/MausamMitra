@@ -19,6 +19,7 @@ export const CONSUMER_ROUTES = {
 
 export const RESEARCH_ROUTES = {
   overview: '/research',
+  winter: '/research/winter-intelligence',
   spatial: '/research/spatial',
   scenarios: '/research/scenarios',
   mlLab: '/research/ml-lab',

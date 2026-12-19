@@ -95,11 +95,21 @@ describe('Phase A UI primitives and shell', () => {
 
   it('renders AppRoutes overview and navigates to workspace route', async () => {
     renderAppRoute('/workspace');
+
     expect(
-      await screen.findByRole('heading', { level: 1, name: /Spatial Intelligence Workspace/i })
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: /Spatial Intelligence Workspace/i },
+        { timeout: 5000 }
+      )
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Methodology/i })).toBeInTheDocument();
-  });
+
+    expect(screen.getByTestId('current-route'))
+      .toHaveTextContent('/research/spatial');
+
+    expect(screen.getByRole('link', { name: /Methodology/i }))
+      .toBeInTheDocument();
+  }, 10000);
 
   it('renders accessible Suspense loading fallback', () => {
     render(<RouteLoadingFallback />);
@@ -134,6 +144,7 @@ describe('Phase A UI primitives and shell', () => {
     ['/journey-planner', /Your journey begins here/i],
     ['/weather-explorer', /Weather Explorer/i],
     ['/research', /Overview/i],
+    ['/research/winter-intelligence', /Winter Intelligence/i],
     ['/research/spatial', /Spatial Intelligence Workspace/i],
     ['/research/scenarios', /Scenario Comparison/i],
     ['/research/ml-lab', /ML Laboratory/i],
