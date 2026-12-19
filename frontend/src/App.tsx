@@ -4,6 +4,24 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AlertBanner } from '@/components/ui/AlertBanner';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 
+const HomePage = lazy(() =>
+  import('@/pages/consumer/HomePage').then(
+    (m) => ({ default: m.HomePage })
+  )
+);
+
+const JourneyPlannerPage = lazy(() =>
+  import('@/pages/consumer/JourneyPlannerPage').then(
+    (m) => ({ default: m.JourneyPlannerPage })
+  )
+);
+
+const WeatherExplorerPage = lazy(() =>
+  import('@/pages/consumer/WeatherExplorerPage').then(
+    (m) => ({ default: m.WeatherExplorerPage })
+  )
+);
+
 const OverviewPage = lazy(() =>
   import('@/pages/OverviewPage').then((m) => ({ default: m.OverviewPage }))
 );
@@ -86,12 +104,22 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<RouteLoadingFallback />}>
       <Routes>
-        <Route path="/" element={<OverviewPage />} />
-        <Route path="/workspace" element={<SpatialWorkspacePage />} />
-        <Route path="/scenarios" element={<ScenarioComparisonPage />} />
-        <Route path="/ml-lab" element={<MlLaboratoryPage />} />
-        <Route path="/data" element={<DataExplorerPage />} />
-        <Route path="/methodology" element={<MethodologyPage />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/journey-planner" element={<JourneyPlannerPage />} />
+        <Route path="/weather-explorer" element={<WeatherExplorerPage />} />
+
+        <Route path="/research" element={<OverviewPage />} />
+        <Route path="/research/spatial" element={<SpatialWorkspacePage />} />
+        <Route path="/research/scenarios" element={<ScenarioComparisonPage />} />
+        <Route path="/research/ml-lab" element={<MlLaboratoryPage />} />
+        <Route path="/research/data" element={<DataExplorerPage />} />
+        <Route path="/research/methodology" element={<MethodologyPage />} />
+
+        <Route path="/workspace" element={<Navigate to="/research/spatial" replace />} />
+        <Route path="/scenarios" element={<Navigate to="/research/scenarios" replace />} />
+        <Route path="/ml-lab" element={<Navigate to="/research/ml-lab" replace />} />
+        <Route path="/data" element={<Navigate to="/research/data" replace />} />
+        <Route path="/methodology" element={<Navigate to="/research/methodology" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

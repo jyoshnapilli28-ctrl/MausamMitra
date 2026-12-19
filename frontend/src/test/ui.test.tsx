@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { AppErrorBoundary, AppRoutes, RouteLoadingFallback } from '@/App';
 import { DisclaimerBanner } from '@/components/layout/DisclaimerBanner';
@@ -9,6 +9,16 @@ import { DataTable } from '@/components/ui/DataTable';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+
+
+function RouteLocationProbe() {
+  const location = useLocation();
+  return (
+    <output data-testid="current-route">
+      {location.pathname}
+    </output>
+  );
+}
 
 function renderAppRoute(initialEntry: string) {
   const queryClient = new QueryClient({
@@ -21,6 +31,7 @@ function renderAppRoute(initialEntry: string) {
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialEntry]}>
         <AppRoutes />
+        <RouteLocationProbe />
       </MemoryRouter>
     </QueryClientProvider>
   );
@@ -117,22 +128,79 @@ describe('Phase A UI primitives and shell', () => {
     }
   });
 
-  it('lazy-loads all six application routes', async () => {
-    const routes: Array<[string, RegExp]> = [
-      ['/', /Overview/i],
-      ['/data', /Data Explorer/i],
-      ['/methodology', /Methodology/i],
-      ['/ml-lab', /ML Laboratory/i],
-      ['/workspace', /Spatial Intelligence Workspace/i],
-      ['/scenarios', /Scenario Comparison/i],
-    ];
 
-    for (const [path, heading] of routes) {
-      const { unmount } = renderAppRoute(path);
+  const primaryRoutes: Array<[string, RegExp]> = [
+    ['/', /Every journey/i],
+    ['/journey-planner', /Journey Planner/i],
+    ['/weather-explorer', /Weather Explorer/i],
+    ['/research', /Overview/i],
+    ['/research/spatial', /Spatial Intelligence Workspace/i],
+    ['/research/scenarios', /Scenario Comparison/i],
+    ['/research/ml-lab', /ML Laboratory/i],
+    ['/research/data', /Data Explorer/i],
+    ['/research/methodology', /Methodology/i],
+  ];
+
+  it.each(primaryRoutes)(
+    'lazy-loads primary route %s',
+    async (path, heading) => {
+      renderAppRoute(path);
+
       expect(
-        await screen.findByRole('heading', { level: 1, name: heading })
+        await screen.findByRole(
+          'heading',
+          { level: 1, name: heading },
+          { timeout: 5000 }
+        )
       ).toBeInTheDocument();
-      unmount();
+
+      expect(
+        screen.getByTestId('current-route')
+      ).toHaveTextContent(path);
     }
+  );
+
+  const legacyRoutes: Array<[string, string, RegExp]> = [
+    ['/workspace', '/research/spatial', /Spatial Intelligence Workspace/i],
+    ['/scenarios', '/research/scenarios', /Scenario Comparison/i],
+    ['/ml-lab', '/research/ml-lab', /ML Laboratory/i],
+    ['/data', '/research/data', /Data Explorer/i],
+    ['/methodology', '/research/methodology', /Methodology/i],
+  ];
+
+  it.each(legacyRoutes)(
+    'redirects legacy route %s to %s',
+    async (legacyPath, destination, heading) => {
+      renderAppRoute(legacyPath);
+
+      expect(
+        await screen.findByRole(
+          'heading',
+          { level: 1, name: heading },
+          { timeout: 5000 }
+        )
+      ).toBeInTheDocument();
+
+      expect(
+        screen.getByTestId('current-route').textContent
+      ).toBe(destination);
+    }
+  );
+
+  it('redirects unknown routes to the consumer homepage', async () => {
+    renderAppRoute('/unknown-test-page');
+
+    expect(
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: /Every journey/i },
+        { timeout: 5000 }
+      )
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByTestId('current-route').textContent
+    ).toBe('/');
   });
+
 });

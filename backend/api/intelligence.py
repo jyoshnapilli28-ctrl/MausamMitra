@@ -19,6 +19,10 @@ from backend.services.weather import (
     WeatherServiceError
 )
 
+from backend.services.daily_weather import (
+    fetch_daily_forecast
+)
+
 from ml.inference.predictor import (
     predict_visibility
 )
@@ -70,11 +74,26 @@ def weather(request: WeatherRequest):
 
     try:
 
-        return fetch_forecast(
+        result = fetch_forecast(
             latitude=request.latitude,
             longitude=request.longitude,
             forecast_days=request.forecast_days
         )
+
+        if request.include_daily:
+            try:
+                result["daily"] = fetch_daily_forecast(
+                    latitude=request.latitude,
+                    longitude=request.longitude,
+                    forecast_days=request.forecast_days
+                )
+                result["daily_status"] = "available"
+
+            except WeatherServiceError:
+                result["daily"] = None
+                result["daily_status"] = "unavailable"
+
+        return result
 
     except WeatherServiceError as exc:
 

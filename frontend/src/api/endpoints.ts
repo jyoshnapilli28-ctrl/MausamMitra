@@ -93,7 +93,11 @@ export function fetchWeatherForecast(
     path: '/api/v1/weather/forecast',
     body: payload,
     signal: options?.signal,
-    timeoutMs: options?.timeoutMs ?? API_CONFIG.timeoutMs,
+    timeoutMs: options?.timeoutMs ?? (
+      payload.include_daily
+        ? Math.max(API_CONFIG.timeoutMs, 75000)
+        : API_CONFIG.timeoutMs
+    ),
     baseUrl: options?.baseUrl,
     validate: validateWeatherForecastResponse,
   });

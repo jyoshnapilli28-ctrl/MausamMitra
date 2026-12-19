@@ -1,0 +1,137 @@
+/* MausamMitra consumer design system.
+   Scoped separately from the FrostRoute research theme. */
+
+.mausam-consumer {
+  --mm-primary: #142d4e;
+  --mm-saffron: #f59e0b;
+  --mm-green: #13865b;
+  --mm-green-dark: #0d6b47;
+  --mm-sky: #38bdf8;
+
+  --mm-background: #faf9f6;
+  --mm-surface: #ffffff;
+  --mm-text: #142d4e;
+  --mm-muted: #475569;
+  --mm-border: #e2e8f0;
+
+  --mm-radius: 16px;
+  --mm-shadow: 0 4px 24px rgba(20, 45, 78, 0.07);
+
+  color-scheme: light;
+  min-height: 100vh;
+  background: var(--mm-background);
+  color: var(--mm-text);
+  line-height: 1.6;
+}
+
+.mausam-consumer *,
+.mausam-consumer *::before,
+.mausam-consumer *::after {
+  box-sizing: border-box;
+  scrollbar-color: #cbd5e1 #f8fafc;
+}
+
+.mausam-consumer :focus-visible {
+  outline: 3px solid var(--mm-green);
+  outline-offset: 3px;
+}
+
+.mm-container {
+  width: min(100% - 2rem, 1280px);
+  margin-inline: auto;
+}
+
+.mm-card {
+  background: var(--mm-surface);
+  border: 1px solid var(--mm-border);
+  border-radius: var(--mm-radius);
+  box-shadow: var(--mm-shadow);
+}
+
+.mm-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.75rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.mm-button-primary {
+  background: var(--mm-green-dark);
+  color: #ffffff;
+}
+
+.mm-button-primary:hover {
+  background: #095638;
+}
+
+.mm-button-secondary {
+  background: var(--mm-surface);
+  color: var(--mm-primary);
+  border-color: var(--mm-border);
+}
+
+.mm-button-secondary:hover {
+  background: #f1f5f9;
+}
+
+.mm-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mm-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  background: var(--mm-surface);
+  color: var(--mm-text);
+  border: 1px solid var(--mm-border);
+  border-radius: 12px;
+  font-size: 1rem;
+}
+
+.mm-input::placeholder {
+  color: #64748b;
+}
+
+.mm-input:focus {
+  border-color: var(--mm-green);
+}
+
+.mm-section {
+  padding-block: clamp(2rem, 5vw, 4rem);
+}
+
+.mm-muted {
+  color: var(--mm-muted);
+}
+
+@media (min-width: 768px) {
+  .mm-container {
+    width: min(100% - 4rem, 1280px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mausam-consumer *,
+  .mausam-consumer *::before,
+  .mausam-consumer *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Reserve space for the location search icon. */
+.mausam-consumer .mm-input.mm-search-input {
+  padding-left: 2.75rem;
+}

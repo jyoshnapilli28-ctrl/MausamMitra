@@ -278,11 +278,176 @@ export function validateLocationSearchResponse(data: unknown): LocationSearchRes
   };
 }
 
+
+/**
+ * Optional provider fields must not invalidate
+ * otherwise usable core weather records.
+ */
+function optionalWeatherNumber(
+  value: unknown,
+  min = -Infinity,
+  max = Infinity
+): number | null {
+  if (
+    typeof value !== 'number' ||
+    !Number.isFinite(value) ||
+    value < min ||
+    value > max
+  ) {
+    return null;
+  }
+
+  return value;
+}
+
+function optionalWeatherCode(value: unknown): number | null {
+  const code = optionalWeatherNumber(value);
+
+  const validCodes = [
+    0, 1, 2, 3, 45, 48, 51, 53, 55,
+    56, 57, 61, 63, 65, 66, 67, 71,
+    73, 75, 77, 80, 81, 82, 85, 86,
+    95, 96, 99
+  ];
+
+  return code !== null && validCodes.includes(code)
+    ? code
+    : null;
+}
+
+
+function optionalSolarTime(
+  value: unknown,
+  date: string
+): string | null {
+  if (
+    typeof value !== 'string' ||
+    !value.startsWith(date + 'T') ||
+    !value.endsWith('+05:30') ||
+    !Number.isFinite(Date.parse(value))
+  ) {
+    return null;
+  }
+
+  return value;
+}
+
+function validateDailyForecast(
+  value: unknown
+): WeatherForecastResponse['daily'] {
+  if (value == null) return null;
+
+  try {
+    const daily = asObject(value, 'daily');
+
+    if (
+      daily.timezone !== 'Asia/Kolkata' ||
+      typeof daily.provider !== 'string' ||
+      !Array.isArray(daily.records) ||
+      daily.records.length < 1 ||
+      daily.records.length > 7 ||
+      daily.records_count !== daily.records.length
+    ) {
+      return null;
+    }
+
+    const records = daily.records.map((item, index) => {
+      const entry = asObject(item, `daily.records[${index}]`);
+
+      const date = asString(entry.date, 'daily.date');
+
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) ||
+        new Date(date).toISOString().slice(0, 10) !== date
+      ) {
+        throw new Error('Invalid daily forecast date');
+      }
+
+      let min = optionalWeatherNumber(entry.temperature_min_c);
+      let max = optionalWeatherNumber(entry.temperature_max_c);
+
+      if (min !== null && max !== null && min > max) {
+        min = null;
+        max = null;
+      }
+
+      return {
+        date,
+        weather_code: optionalWeatherCode(entry.weather_code),
+        temperature_min_c: min,
+        temperature_max_c: max,
+        feels_like_max_c: optionalWeatherNumber(entry.feels_like_max_c),
+        feels_like_min_c: optionalWeatherNumber(entry.feels_like_min_c),
+        daylight_duration_seconds: optionalWeatherNumber(
+          entry.daylight_duration_seconds, 0, 86400
+        ),
+        precipitation_mm: optionalWeatherNumber(
+          entry.precipitation_mm, 0
+        ),
+        precipitation_probability_max_pct: optionalWeatherNumber(
+          entry.precipitation_probability_max_pct, 0, 100
+        ),
+        rain_mm: optionalWeatherNumber(entry.rain_mm, 0),
+        snowfall_cm: optionalWeatherNumber(entry.snowfall_cm, 0),
+        wind_speed_max_ms: optionalWeatherNumber(
+          entry.wind_speed_max_ms, 0
+        ),
+        wind_gusts_max_ms: optionalWeatherNumber(
+          entry.wind_gusts_max_ms, 0
+        ),
+        uv_index_max: optionalWeatherNumber(entry.uv_index_max, 0),
+        sunrise: optionalSolarTime(entry.sunrise, date),
+        sunset: optionalSolarTime(entry.sunset, date),
+      };
+    });
+
+    for (let i = 1; i < records.length; i++) {
+      const current = records[i];
+      const previous = records[i - 1];
+
+      if (!current || !previous) {
+        return null;
+      }
+
+      if (
+        Date.parse(current.date) -
+        Date.parse(previous.date) !== 86400000
+      ) {
+        return null;
+      }
+    }
+
+    return {
+      provider: daily.provider,
+      timezone: 'Asia/Kolkata',
+      records_count: records.length,
+      records,
+    };
+
+  } catch {
+    return null;
+  }
+}
+
 export function validateWeatherForecastResponse(data: unknown): WeatherForecastResponse {
   const obj = asObject(data, 'weatherForecast');
   const records: ForecastRecord[] = asArray(obj.records, 'records').map((item, idx) => {
     const entry = asObject(item, `records[${idx}]`);
     return {
+      feels_like_c: optionalWeatherNumber(entry.feels_like_c),
+      precipitation_probability_pct: optionalWeatherNumber(
+        entry.precipitation_probability_pct, 0, 100
+      ),
+      precipitation_mm: optionalWeatherNumber(entry.precipitation_mm, 0),
+      rain_mm: optionalWeatherNumber(entry.rain_mm, 0),
+      snowfall_cm: optionalWeatherNumber(entry.snowfall_cm, 0),
+      weather_code: optionalWeatherCode(entry.weather_code),
+      wind_gusts_ms: optionalWeatherNumber(entry.wind_gusts_ms, 0),
+      cloud_cover_pct: optionalWeatherNumber(entry.cloud_cover_pct, 0, 100),
+      is_day: entry.is_day === 0 || entry.is_day === 1
+        ? entry.is_day
+        : null,
       timestamp: asString(entry.timestamp, `records[${idx}].timestamp`),
       temperature_c: asFiniteNumber(entry.temperature_c, `records[${idx}].temperature_c`),
       dew_point_c: asFiniteNumber(entry.dew_point_c, `records[${idx}].dew_point_c`),
@@ -298,7 +463,23 @@ export function validateWeatherForecastResponse(data: unknown): WeatherForecastR
     };
   });
 
+  const daily = validateDailyForecast(obj.daily);
+
+  const dailyRequested =
+    'daily' in obj || 'daily_status' in obj;
+
   return {
+    ...(dailyRequested
+      ? {
+          daily: obj.daily_status === 'unavailable'
+            ? null
+            : daily,
+          daily_status:
+            daily && obj.daily_status !== 'unavailable'
+              ? 'available' as const
+              : 'unavailable' as const,
+        }
+      : {}),
     provider: asString(obj.provider, 'provider'),
     requested_latitude: asFiniteNumber(obj.requested_latitude, 'requested_latitude'),
     requested_longitude: asFiniteNumber(obj.requested_longitude, 'requested_longitude'),

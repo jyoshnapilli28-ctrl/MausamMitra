@@ -29,6 +29,8 @@ class Coordinates(BaseModel):
 
 class WeatherRequest(Coordinates):
 
+    include_daily: bool = False
+
     forecast_days: int = Field(
         default=3,
         ge=1,

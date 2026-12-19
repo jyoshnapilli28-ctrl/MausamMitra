@@ -12,6 +12,7 @@ export interface Coordinates {
 }
 
 export interface WeatherRequest extends Coordinates {
+  include_daily?: boolean;
   forecast_days?: number;
 }
 
@@ -102,6 +103,15 @@ export interface LocationSearchResponse {
 
 /** POST /api/v1/weather/forecast */
 export interface ForecastRecord {
+  feels_like_c?: number | null;
+  precipitation_probability_pct?: number | null;
+  precipitation_mm?: number | null;
+  rain_mm?: number | null;
+  snowfall_cm?: number | null;
+  weather_code?: number | null;
+  wind_gusts_ms?: number | null;
+  cloud_cover_pct?: number | null;
+  is_day?: number | null;
   timestamp: string;
   temperature_c: number;
   dew_point_c: number;
@@ -110,7 +120,36 @@ export interface ForecastRecord {
   provider_visibility_m: number;
 }
 
+export interface DailyForecastRecord {
+  date: string;
+  weather_code: number | null;
+  temperature_max_c: number | null;
+  temperature_min_c: number | null;
+  feels_like_max_c: number | null;
+  feels_like_min_c: number | null;
+  daylight_duration_seconds: number | null;
+  precipitation_mm: number | null;
+  precipitation_probability_max_pct: number | null;
+  rain_mm: number | null;
+  snowfall_cm: number | null;
+  wind_speed_max_ms: number | null;
+  wind_gusts_max_ms: number | null;
+  uv_index_max: number | null;
+  sunrise: string | null;
+  sunset: string | null;
+}
+
+export interface DailyForecastResponse {
+  provider: string;
+  timezone: string;
+  records_count: number;
+  records: DailyForecastRecord[];
+}
+
 export interface WeatherForecastResponse {
+  daily?: DailyForecastResponse | null;
+  daily_status?: 'available' | 'unavailable';
+
   provider: string;
   requested_latitude: number;
   requested_longitude: number;

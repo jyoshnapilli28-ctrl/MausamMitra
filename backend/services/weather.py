@@ -23,6 +23,63 @@ EXPECTED_UNITS = {
 }
 
 
+# Additional consumer weather parameters.
+# Missing optional values must not invalidate core records.
+OPTIONAL_VARIABLES = {
+    "apparent_temperature": ("feels_like_c", "°C"),
+    "precipitation_probability": ("precipitation_probability_pct", "%"),
+    "precipitation": ("precipitation_mm", "mm"),
+    "rain": ("rain_mm", "mm"),
+    "snowfall": ("snowfall_cm", "cm"),
+    "weather_code": ("weather_code", "wmo code"),
+    "wind_gusts_10m": ("wind_gusts_ms", "m/s"),
+    "cloud_cover": ("cloud_cover_pct", "%"),
+    "is_day": ("is_day", "")
+}
+
+
+def optional_weather_value(hourly, units, variable, index, count):
+    expected_unit = OPTIONAL_VARIABLES[variable][1]
+    values = hourly.get(variable)
+
+    if units.get(variable) != expected_unit:
+        return None
+
+    if not isinstance(values, list) or len(values) != count:
+        return None
+
+    value = values[index]
+
+    if isinstance(value, bool):
+        return None
+
+    if not isinstance(value, (int, float)) or not isfinite(value):
+        return None
+
+    if variable in ("precipitation_probability", "cloud_cover"):
+        if not 0 <= value <= 100:
+            return None
+
+    if variable in ("precipitation", "rain", "snowfall", "wind_gusts_10m"):
+        if value < 0:
+            return None
+
+    if variable == "is_day" and value not in (0, 1):
+        return None
+
+    if variable == "weather_code":
+        valid_codes = {
+            0, 1, 2, 3, 45, 48, 51, 53, 55,
+            56, 57, 61, 63, 65, 66, 67, 71,
+            73, 75, 77, 80, 81, 82, 85, 86,
+            95, 96, 99
+        }
+        if value not in valid_codes:
+            return None
+
+    return value
+
+
 class WeatherServiceError(Exception):
     pass
 
@@ -45,7 +102,7 @@ def fetch_forecast(
     params = {
         "latitude": latitude,
         "longitude": longitude,
-        "hourly": ",".join(VARIABLES),
+        "hourly": ",".join(VARIABLES + list(OPTIONAL_VARIABLES)),
         "temperature_unit": "celsius",
         "wind_speed_unit": "ms",
         "timezone": "GMT",
@@ -128,7 +185,13 @@ def fetch_forecast(
             "relative_humidity_pct":
                 values["relative_humidity_2m"],
             "wind_speed_ms": values["wind_speed_10m"],
-            "provider_visibility_m": values["visibility"]
+            "provider_visibility_m": values["visibility"],
+            **{
+                field: optional_weather_value(
+                    hourly, units, variable, i, len(times)
+                )
+                for variable, (field, _) in OPTIONAL_VARIABLES.items()
+            }
         })
 
     if not records:
