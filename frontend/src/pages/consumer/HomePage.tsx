@@ -1,267 +1,380 @@
-import {
-  ArrowRight,
-  CloudSun,
-  FlaskConical,
-  MapPin,
-  Route,
-  ShieldCheck,
-} from 'lucide-react';
+import { useState } from 'react';
 
 import { Link } from 'react-router-dom';
-import { ConsumerShell } from '@/components/consumer/ConsumerShell';
+
+import { ConsumerShell } from
+  '@/components/consumer/ConsumerShell';
+
 import { BRAND, CONSUMER_ROUTES } from '@/config/brand';
 
-const FEATURES = [
+import '@/styles/homepage.css';
+
+interface WorkflowStep {
+  title: string;
+  description: string;
+}
+
+interface WorkflowProps {
+  id: string;
+  title: string;
+  description: string;
+  destination: string;
+  action: string;
+  steps: WorkflowStep[];
+  variant?: string;
+}
+
+const journeySteps: WorkflowStep[] = [
   {
-    title: 'Journey Planner',
+    title: 'Choose your locations',
     description:
-      'Explore route geometry and weather conditions along your journey.',
-    Icon: Route,
-    to: CONSUMER_ROUTES.journeyPlanner,
+      'Select your starting point and destination across India.',
   },
   {
-    title: 'Weather Explorer',
+    title: 'Set departure',
     description:
-      'Explore weather forecasts for locations across India.',
-    Icon: CloudSun,
-    to: CONSUMER_ROUTES.weatherExplorer,
+      'Choose your journey date and departure time in IST.',
   },
   {
-    title: 'Research Intelligence',
+    title: 'Discover routes',
     description:
-      'Discover our machine learning experiments, datasets and spatial analysis.',
-    Icon: FlaskConical,
-    to: CONSUMER_ROUTES.research,
+      'Explore available road routes and nearby localities.',
+  },
+  {
+    title: 'Explore weather',
+    description:
+      'View forecasts matched to estimated arrival times.',
+  },
+  {
+    title: 'Compare journeys',
+    description:
+      'Compare distance, duration and weather conditions.',
   },
 ];
 
-const CITIES = [
-  { name: 'New Delhi', region: 'Northern India' },
-  { name: 'Mumbai', region: 'Western India' },
-  { name: 'Chennai', region: 'Southern India' },
-  { name: 'Kolkata', region: 'Eastern India' },
-  { name: 'Guwahati', region: 'Northeast India' },
-  { name: 'Hyderabad', region: 'Deccan Plateau' },
-  { name: 'Visakhapatnam', region: 'Eastern Coast' },
-  { name: 'Bengaluru', region: 'Southern Plateau' },
+const weatherSteps: WorkflowStep[] = [
+  {
+    title: 'Select a location',
+    description:
+      'Search for a supported city, town or village.',
+  },
+  {
+    title: 'Retrieve forecasts',
+    description:
+      'Access hourly and seven-day weather forecasts.',
+  },
+  {
+    title: 'Understand conditions',
+    description:
+      'Explore temperature, rainfall, visibility, humidity and wind.',
+  },
+  {
+    title: 'Visualize trends',
+    description:
+      'Discover how forecast conditions change over time.',
+  },
 ];
 
-export function HomePage() {
+const researchSteps: WorkflowStep[] = [
+  {
+    title: 'Historical data',
+    description:
+      'Study historical weather and visibility datasets.',
+  },
+  {
+    title: 'Data preparation',
+    description:
+      'Understand preprocessing and meteorological features.',
+  },
+  {
+    title: 'Model development',
+    description:
+      'Explore experimental visibility prediction models.',
+  },
+  {
+    title: 'Scientific evaluation',
+    description:
+      'Examine model performance, errors and limitations.',
+  },
+  {
+    title: 'Spatial analysis',
+    description:
+      'Investigate geographical patterns and departure scenarios.',
+  },
+];
+
+function Workflow({
+  id,
+  title,
+  description,
+  destination,
+  action,
+  steps,
+  variant = '',
+}: WorkflowProps) {
+
+  const [activeStep, setActiveStep] = useState(0);
+
+  const step = steps[activeStep];
+
+  if (!step) return null;
+
+  const progress = (activeStep + 1) / steps.length * 100;
+
   return (
-    <ConsumerShell>
+    <section
+      id={id}
+      className={`mm-home-workflow ${variant}`}
+      aria-labelledby={`${id}-heading`}
+    >
+      <div className="mm-home-inner">
 
-      {/* Hero section */}
-      <section className="overflow-hidden bg-[#142D4E] text-white">
-        <div className="mm-container grid items-center gap-10 py-16 lg:grid-cols-2 lg:py-24">
+        <div className="mm-home-workflow-box">
 
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-300">
-              Weather intelligence for Bharat
-            </p>
+          <div className="mm-home-section-header">
 
-            <h1 className="mt-5 text-5xl font-bold leading-tight tracking-tight sm:text-6xl">
-              Every journey.
-              <br />
-              Every season.
-              <br />
-              <span className="text-amber-300">Bharat.</span>
-            </h1>
+            <div>
+              <h2 id={`${id}-heading`}>
+                {title}
+              </h2>
 
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-200">
-              {BRAND.description} Discover weather forecasts,
-              explore journey conditions and understand
-              the science behind weather intelligence.
-            </p>
-
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                to={CONSUMER_ROUTES.journeyPlanner}
-                className="mm-button mm-button-primary"
-              >
-                <Route size={19} aria-hidden="true" />
-                Plan your journey
-              </Link>
-
-              <Link
-                to={CONSUMER_ROUTES.weatherExplorer}
-                className="mm-button mm-button-secondary"
-              >
-                <CloudSun size={19} aria-hidden="true" />
-                Explore weather
-              </Link>
+              <p>{description}</p>
             </div>
-          </div>
-
-          <div
-            className="flex min-h-[280px] items-center justify-center rounded-3xl border border-white/15 bg-white/5"
-            aria-hidden="true"
-          >
-            <div className="flex flex-col items-center gap-5">
-              <CloudSun
-                size={130}
-                strokeWidth={1.2}
-                className="text-amber-300"
-              />
-              <Route
-                size={100}
-                strokeWidth={1.2}
-                className="text-emerald-300"
-              />
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      {/* Product features */}
-      <section className="mm-section">
-        <div className="mm-container">
-
-          <h2 className="text-3xl font-bold">
-            One platform. Every season.
-          </h2>
-
-          <p className="mm-muted mt-2">
-            Weather information, journey exploration
-            and scientific research in one place.
-          </p>
-
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {FEATURES.map(({ title, description, Icon, to }) => (
-              <Link
-                key={to}
-                to={to}
-                className="mm-card group block p-6 transition-shadow hover:shadow-lg"
-              >
-                <div className="inline-flex rounded-xl bg-emerald-50 p-4 text-emerald-800">
-                  <Icon size={28} aria-hidden="true" />
-                </div>
-
-                <h3 className="mt-5 text-xl font-bold">
-                  {title}
-                </h3>
-
-                <p className="mm-muted mt-2 text-sm">
-                  {description}
-                </p>
-
-                <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-emerald-800">
-                  Explore
-                  <ArrowRight size={16} aria-hidden="true" />
-                </span>
-              </Link>
-            ))}
-          </div>
-
-        </div>
-      </section>
-
-      {/* City discovery */}
-      <section className="mm-section border-y border-slate-200 bg-white">
-        <div className="mm-container">
-
-          <h2 className="text-3xl font-bold">
-            Explore India's diverse weather
-          </h2>
-
-          <p className="mm-muted mt-2">
-            Discover locations across different regions.
-          </p>
-
-          <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
-            {CITIES.map((city) => (
-              <Link
-                key={city.name}
-                to={`${CONSUMER_ROUTES.weatherExplorer}?city=${encodeURIComponent(city.name)}`}
-                className="mm-card p-5 transition-shadow hover:shadow-lg"
-              >
-                <MapPin
-                  size={22}
-                  className="text-emerald-700"
-                  aria-hidden="true"
-                />
-
-                <h3 className="mt-3 font-bold">
-                  {city.name}
-                </h3>
-
-                <p className="mm-muted text-sm">
-                  {city.region}
-                </p>
-              </Link>
-            ))}
-          </div>
-
-          <p className="mm-muted mt-5 text-sm">
-            City shortcuts only. No live weather
-            readings are displayed in this section yet.
-          </p>
-
-        </div>
-      </section>
-
-      {/* Research introduction */}
-      <section className="mm-section">
-        <div className="mm-container">
-
-          <div className="rounded-3xl bg-[#E8F3ED] p-8 md:p-12">
-
-            <FlaskConical
-              size={38}
-              className="text-emerald-800"
-              aria-hidden="true"
-            />
-
-            <h2 className="mt-5 text-3xl font-bold">
-              Powered by research
-            </h2>
-
-            <p className="mm-muted mt-3 max-w-2xl">
-              Explore historical weather observations,
-              experimental machine learning models,
-              spatial analysis and model evaluation.
-              Our current research models are based on
-              five Northern India weather stations.
-            </p>
 
             <Link
-              to={CONSUMER_ROUTES.research}
-              className="mm-button mm-button-primary mt-6"
+              to={destination}
+              className="mm-home-link"
             >
-              Explore Research
-              <ArrowRight size={18} aria-hidden="true" />
+              {action}
+              <span aria-hidden="true">↗</span>
             </Link>
 
           </div>
 
-        </div>
-      </section>
+          <div className="mm-home-workflow-layout">
 
-      {/* Responsible use */}
-      <section className="mm-container pb-12">
-        <div className="mm-card flex items-start gap-4 p-6">
+            <ol className="mm-home-step-list">
 
-          <ShieldCheck
-            size={26}
-            className="shrink-0 text-emerald-800"
-            aria-hidden="true"
-          />
+              {steps.map((item, index) => (
+                <li key={item.title}>
 
-          <div>
-            <h2 className="font-bold">
-              Transparent weather intelligence
-            </h2>
+                  <button
+                    type="button"
+                    aria-current={
+                      activeStep === index ? 'step' : undefined
+                    }
+                    onClick={() => setActiveStep(index)}
+                    className={
+                      activeStep === index
+                        ? 'mm-home-step-button active'
+                        : 'mm-home-step-button'
+                    }
+                  >
 
-            <p className="mm-muted mt-1 text-sm">
-              Forecasts and experimental model estimates
-              are informational, not guarantees of travel
-              safety. Always follow official advisories
-              and local restrictions.
-            </p>
+                    <span className="mm-home-step-indicator">
+                      {index + 1}
+                    </span>
+
+                    <span>{item.title}</span>
+
+                    {activeStep === index && (
+                      <span
+                        className="mm-home-step-arrow"
+                        aria-hidden="true"
+                      >
+                        →
+                      </span>
+                    )}
+
+                  </button>
+
+                </li>
+              ))}
+
+            </ol>
+
+            <div className="mm-home-detail-panel">
+
+              <div className="mm-home-progress-label">
+                Step {activeStep + 1} of {steps.length}
+              </div>
+
+              <div
+                className="mm-home-progress-track"
+                role="progressbar"
+                aria-label={`${title} workflow progress`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progress)}
+              >
+                <div
+                  className="mm-home-progress-fill"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+
+              <div
+                key={activeStep}
+                className="mm-home-step-detail"
+                aria-live="polite"
+              >
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+              </div>
+
+              <div className="mm-home-step-controls">
+
+                <button
+                  type="button"
+                  disabled={activeStep === 0}
+                  onClick={() => setActiveStep(
+                    previous => Math.max(0, previous - 1)
+                  )}
+                >
+                  Previous
+                </button>
+
+                {activeStep < steps.length - 1 ? (
+                  <button
+                    type="button"
+                    className="mm-home-next"
+                    onClick={() => setActiveStep(
+                      previous => Math.min(
+                        steps.length - 1,
+                        previous + 1
+                      )
+                    )}
+                  >
+                    Next →
+                  </button>
+                ) : (
+                  <Link
+                    className="mm-home-next"
+                    to={destination}
+                  >
+                    Open module →
+                  </Link>
+                )}
+
+              </div>
+
+            </div>
+
           </div>
 
+          {variant === 'mm-home-research' && (
+            <p className="mm-home-research-note">
+              Experimental research predictions are separate
+              from consumer weather forecasts.
+              Road-level prediction accuracy has not
+              been validated.
+            </p>
+          )}
+
         </div>
-      </section>
+
+      </div>
+    </section>
+  );
+}
+
+export function HomePage() {
+
+  return (
+    <ConsumerShell>
+
+      <main className="mm-home">
+
+        <section className="mm-home-hero">
+
+          <div className="mm-home-inner mm-home-hero-layout">
+
+            <div className="mm-home-hero-title">
+
+              <p className="mm-home-native">
+                {BRAND.nativeName}
+              </p>
+
+              <h1>
+                {BRAND.name}
+
+                <span>
+                  {BRAND.tagline}
+                </span>
+              </h1>
+
+            </div>
+
+            <div className="mm-home-hero-intro">
+
+              <p>
+                Explore the weather wherever you are
+                and wherever you are going.
+              </p>
+
+              <p className="mm-home-hero-description">
+                Plan road journeys across India, discover
+                weather conditions along your route and
+                explore the science behind our experimental
+                visibility research.
+              </p>
+
+              <div className="mm-home-actions">
+
+                <Link
+                  to={CONSUMER_ROUTES.journeyPlanner}
+                  className="mm-home-button-primary"
+                >
+                  Plan your journey
+                  <span aria-hidden="true">→</span>
+                </Link>
+
+                <Link
+                  to={CONSUMER_ROUTES.weatherExplorer}
+                  className="mm-home-button-secondary"
+                >
+                  Explore weather
+                  <span aria-hidden="true">→</span>
+                </Link>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+        <Workflow
+          id="journey-workflow"
+          title="Journey Planner"
+          description="Understand the weather ahead, from your starting location to your destination."
+          destination={CONSUMER_ROUTES.journeyPlanner}
+          action="Open Journey Planner"
+          steps={journeySteps}
+        />
+
+        <Workflow
+          id="weather-workflow"
+          title="Weather Explorer"
+          description="Explore detailed weather forecasts and atmospheric conditions for your chosen location."
+          destination={CONSUMER_ROUTES.weatherExplorer}
+          action="Open Weather Explorer"
+          steps={weatherSteps}
+          variant="mm-home-weather"
+        />
+
+        <Workflow
+          id="research-workflow"
+          title="MausamMitra Research"
+          description="Discover the scientific methodology behind our experimental weather and visibility research."
+          destination={CONSUMER_ROUTES.research}
+          action="Explore Research"
+          steps={researchSteps}
+          variant="mm-home-research"
+        />
+
+      </main>
 
     </ConsumerShell>
   );
