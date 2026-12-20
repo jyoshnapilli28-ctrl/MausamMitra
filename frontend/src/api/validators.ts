@@ -1593,7 +1593,7 @@ function validateJourneyWeatherSummary(
     obj.request_count,
     'request_count',
     1,
-    3
+    obj.provider === 'WeatherAPI.com' ? 39 : 3
   );
 
   return {

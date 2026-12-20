@@ -51,8 +51,8 @@ export function WeatherForecastPanel({
           </h2>
 
           <p className="mm-muted mt-2 text-sm">
-            Retrieve hourly and seven-day daily
-            forecasts for this location.
+            Retrieve hourly and daily forecasts for this location.
+            Up to seven days from Open-Meteo or three days from the fallback provider.
           </p>
 
           <button

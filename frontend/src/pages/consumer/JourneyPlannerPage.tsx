@@ -541,6 +541,7 @@ export function JourneyPlannerPage() {
             </div>
 
             <RouteComparison
+                weatherProvider={planner.data.weather_summary?.provider ?? "Not requested"}
               routes={planner.data.routes}
               selectedRouteId={selectedRouteId}
               onSelectRoute={selectRoute}
@@ -558,6 +559,7 @@ export function JourneyPlannerPage() {
 
             {selectedRoute && (
               <JourneyWeatherTrends
+                weatherProvider={planner.data.weather_summary?.provider ?? "Not requested"}
                 selectedSampleId={selectedSampleId}
                 onSelectSample={setSelectedSampleId}
                 route={selectedRoute}
@@ -568,6 +570,7 @@ export function JourneyPlannerPage() {
 
             {selectedRoute && (
               <JourneyTimeline
+                weatherProvider={planner.data.weather_summary?.provider ?? "Not requested"}
                 selectedSampleId={selectedSampleId}
                 onSelectSample={setSelectedSampleId}
                 key={`${planner.data.generated_at}-${selectedRoute.route_id}`}
@@ -595,6 +598,12 @@ export function JourneyPlannerPage() {
                   <h3 className="font-semibold">
                     Journey weather coverage
                   </h3>
+                  {planner.data.weather_summary.provider === 'WeatherAPI.com' && (
+                    <p className="mm-muted text-xs">
+                      WeatherAPI.com fallback provides up to three days. Fields without comparable
+                      measurements and arrival times outside the provider forecast window are unavailable.
+                    </p>
+                  )}
 
                   <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
 

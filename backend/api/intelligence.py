@@ -25,6 +25,8 @@ from backend.services.daily_weather import (
     fetch_daily_forecast
 )
 
+from backend.services import weatherapi_fallback
+
 from ml.inference.predictor import (
     predict_visibility
 )
@@ -103,6 +105,14 @@ def weather(request: WeatherRequest):
     except WeatherServiceError as exc:
 
         log.warning("Open-Meteo hourly forecast failed: %s", exc)
+        if weatherapi_fallback.configured():
+            try:
+                return weatherapi_fallback.fetch_consumer_forecast(
+                    request.latitude, request.longitude,
+                    request.forecast_days, request.include_daily
+                )
+            except WeatherServiceError as fallback_error:
+                log.warning("Consumer fallback forecast failed: %s", fallback_error)
         raise HTTPException(
             status_code=502,
             detail="Weather service unavailable"

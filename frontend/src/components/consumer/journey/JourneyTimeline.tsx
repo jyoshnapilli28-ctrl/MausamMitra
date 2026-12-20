@@ -23,6 +23,7 @@ import { JourneyWeatherPopup } from
 
 
 interface JourneyTimelineProps {
+  weatherProvider?: string;
   route: JourneyRoute;
   originLabel: string;
   destinationLabel: string;
@@ -58,6 +59,7 @@ function formatMetric(
 
 
 export function JourneyTimeline({
+  weatherProvider = 'Open-Meteo',
   route,
   originLabel,
   destinationLabel,
@@ -399,7 +401,7 @@ export function JourneyTimeline({
         </ol>
 
         <div className="rounded-xl bg-slate-100 p-4 text-xs leading-relaxed text-slate-600">
-          Weather source: Open-Meteo.
+          Weather source: {weatherProvider}.
           Locality source: GeoNames.
           Intermediate locality names are approximate.
           Sample times and forecasts are estimates,

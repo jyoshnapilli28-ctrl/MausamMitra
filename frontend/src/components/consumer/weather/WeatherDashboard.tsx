@@ -410,11 +410,21 @@ export function WeatherDashboard({
           may differ from actual local conditions.
         </p>
 
+        {forecast.provider === 'WeatherAPI.com' && (
+          <p className="mm-muted mt-2 text-xs">
+            Fallback provider: up to three days. Some weather fields are not directly
+            comparable and remain unavailable; condition icons are mapped only where
+            the provider codes correspond.
+          </p>
+        )}
+
         <a
-          href="https://open-meteo.com/"
+          href={forecast.provider === 'WeatherAPI.com'
+            ? 'https://www.weatherapi.com/'
+            : 'https://open-meteo.com/'}
           className="mt-3 inline-block text-sm font-semibold text-emerald-800 underline"
         >
-          Open-Meteo weather data
+          {forecast.provider} weather data
         </a>
 
       </section>

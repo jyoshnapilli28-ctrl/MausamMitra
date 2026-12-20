@@ -45,6 +45,7 @@ export function ConsumerFooter() {
               <a href="https://open-meteo.com/">
                 Open-Meteo
               </a>
+              <a href="https://www.weatherapi.com/">WeatherAPI.com (fallback)</a>
               <a href="https://www.openstreetmap.org/copyright">
                 OpenStreetMap contributors
               </a>

@@ -9,6 +9,7 @@ from backend.services.provider_http import get_provider_json
 log = logging.getLogger(__name__)
 
 from backend.services.weather import WeatherServiceError
+from backend.services import weatherapi_fallback
 from backend.optimization.sampling import haversine_km
 
 
@@ -317,8 +318,19 @@ def fetch_batch_weather(locations):
                     "reason": str(exc),
                 }
 
+    provider = "Open-Meteo"
+    # Never mix model sources within one journey. If the primary fails
+    # for all sample locations, use the independent configured provider.
+    if weatherapi_fallback.configured() and not any(
+        result["status"] == "available" for result in results.values()
+    ):
+        fallback = weatherapi_fallback.fetch_journey_locations(unique)
+        request_count += len(unique)
+        results = fallback
+        provider = weatherapi_fallback.PROVIDER
+
     return {
-        "provider": "Open-Meteo",
+        "provider": provider,
         "retrieved_at": min(
             (result["retrieved_at"] for result in results.values() if "retrieved_at" in result),
             default=datetime.now(timezone.utc),

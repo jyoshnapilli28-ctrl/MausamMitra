@@ -25,6 +25,7 @@ import type { JourneyRoute } from '@/api/types';
 
 
 interface JourneyWeatherTrendsProps {
+  weatherProvider?: string;
   route: JourneyRoute;
   originLabel: string;
   destinationLabel: string;
@@ -89,6 +90,7 @@ type MetricKey = typeof METRICS[number]['key'];
 
 
 export function JourneyWeatherTrends({
+  weatherProvider = 'Open-Meteo',
   route,
   originLabel,
   destinationLabel,
@@ -474,7 +476,7 @@ export function JourneyWeatherTrends({
         )}
 
         <p className="text-xs leading-relaxed text-slate-500">
-          Source: Open-Meteo. Statistics describe
+          Source: {weatherProvider}. Statistics describe
           available sample measurements only.
           Connecting lines are visual guides, not
           verified conditions between locations.

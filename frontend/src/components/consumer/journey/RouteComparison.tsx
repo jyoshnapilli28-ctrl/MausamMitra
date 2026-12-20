@@ -14,6 +14,7 @@ import {
 } from '@/lib/journey/routeComparison';
 
 interface RouteComparisonProps {
+  weatherProvider?: string;
   routes: JourneyRoute[];
   selectedRouteId: string | null;
   onSelectRoute: (routeId: string) => void;
@@ -65,6 +66,7 @@ function WeatherValue({
 }
 
 export function RouteComparison({
+  weatherProvider = 'Open-Meteo',
   routes,
   selectedRouteId,
   onSelectRoute,
@@ -341,7 +343,7 @@ export function RouteComparison({
 
       <div className="space-y-2 border-t border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600">
         <p>
-          Routing: OSRM. Weather: Open-Meteo.
+          Routing: OSRM. Weather: {weatherProvider}.
         </p>
 
         <p>
