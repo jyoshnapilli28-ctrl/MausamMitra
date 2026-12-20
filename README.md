@@ -8,6 +8,7 @@ MausamMitra brings route-level weather exploration, location-specific forecasts,
 
 ## Contents
 
+- [Application screenshots](#application-screenshots)
 - [Why MausamMitra?](#why-mausammitra)
 - [Product modules](#product-modules)
 - [System architecture](#system-architecture)
@@ -21,6 +22,24 @@ MausamMitra brings route-level weather exploration, location-specific forecasts,
 - [Limitations](#limitations)
 - [Roadmap](#roadmap)
 - [Documentation and acknowledgments](#documentation-and-acknowledgments)
+
+## Application screenshots
+
+Captured from the working local prototype. Forecast values and journey estimates are examples from the capture session, not current conditions.
+
+![MausamMitra homepage](docs/screenshots/mausammitra-home.webp)
+
+| Journey Planner | Weather Explorer |
+| --- | --- |
+| [![Sampled route weather map](docs/screenshots/journey-map.webp)](docs/screenshots/journey-map.webp) | [![Location forecast dashboard](docs/screenshots/weather-explorer.webp)](docs/screenshots/weather-explorer.webp) |
+
+*Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright); routing via OSRM.*
+
+### FrostRoute research workspace
+
+![FrostRoute unified fifteen-station research overview](docs/screenshots/frostroute-overview.webp)
+
+[Explore the complete application screenshot gallery](docs/SHOWCASE.md) — consumer workflows, research data, model benchmarks, experimental spatial analysis, and scenario comparisons.
 
 ## Why MausamMitra?
 
