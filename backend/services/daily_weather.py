@@ -4,6 +4,8 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from backend.services.provider_http import get_provider_json
+
 from backend.services.weather import WeatherServiceError
 
 URL = "https://api.open-meteo.com/v1/forecast"
@@ -109,7 +111,7 @@ def fetch_daily_forecast(
         raise ValueError("Invalid forecast window")
 
     try:
-        response = requests.get(
+        data, _retrieved_at = get_provider_json(
             URL,
             params={
                 "latitude": latitude,
@@ -124,9 +126,6 @@ def fetch_daily_forecast(
             },
             timeout=30,
         )
-
-        response.raise_for_status()
-        data = response.json()
 
     except (requests.RequestException, ValueError) as exc:
         raise WeatherServiceError(

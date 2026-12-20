@@ -3,6 +3,8 @@ from math import isfinite
 
 import requests
 
+from backend.services.provider_http import get_provider_json
+
 
 URL = "https://api.open-meteo.com/v1/forecast"
 
@@ -110,14 +112,9 @@ def fetch_forecast(
     }
 
     try:
-        response = requests.get(
-            URL,
-            params=params,
-            timeout=30
+        data, retrieved_at = get_provider_json(
+            URL, params=params, timeout=30
         )
-
-        response.raise_for_status()
-        data = response.json()
 
     except (requests.RequestException, ValueError) as exc:
         raise WeatherServiceError(
@@ -208,9 +205,7 @@ def fetch_forecast(
         "grid_latitude": data["latitude"],
         "grid_longitude": data["longitude"],
 
-        "retrieved_at": datetime.now(
-            timezone.utc
-        ).isoformat(),
+        "retrieved_at": retrieved_at.isoformat(),
 
         "timezone": "UTC",
 

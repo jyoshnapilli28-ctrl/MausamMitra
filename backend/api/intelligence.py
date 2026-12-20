@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import (
     APIRouter,
     HTTPException,
@@ -27,6 +29,8 @@ from ml.inference.predictor import (
     predict_visibility
 )
 
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api/v1",
@@ -89,7 +93,8 @@ def weather(request: WeatherRequest):
                 )
                 result["daily_status"] = "available"
 
-            except WeatherServiceError:
+            except WeatherServiceError as exc:
+                log.warning("Open-Meteo daily forecast failed: %s", exc)
                 result["daily"] = None
                 result["daily_status"] = "unavailable"
 
@@ -97,6 +102,7 @@ def weather(request: WeatherRequest):
 
     except WeatherServiceError as exc:
 
+        log.warning("Open-Meteo hourly forecast failed: %s", exc)
         raise HTTPException(
             status_code=502,
             detail="Weather service unavailable"

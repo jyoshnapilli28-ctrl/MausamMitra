@@ -2,6 +2,11 @@ from datetime import datetime, timezone
 from math import isfinite
 
 import requests
+import logging
+
+from backend.services.provider_http import get_provider_json
+
+log = logging.getLogger(__name__)
 
 from backend.services.weather import WeatherServiceError
 from backend.optimization.sampling import haversine_km
@@ -241,14 +246,9 @@ def fetch_batch(locations):
     }
 
     try:
-        response = requests.get(
-            URL,
-            params=params,
-            timeout=(5, 30),
+        data, retrieved_at = get_provider_json(
+            URL, params=params, timeout=(5, 30)
         )
-
-        response.raise_for_status()
-        data = response.json()
 
     except (requests.RequestException, ValueError) as exc:
         raise WeatherServiceError(
@@ -273,12 +273,14 @@ def fetch_batch(locations):
         try:
             results[coordinates] = {
                 "status": "available",
+                "retrieved_at": retrieved_at,
                 "forecast": parse_location(
                     item, *coordinates
                 ),
             }
 
         except WeatherServiceError as exc:
+            log.warning("Open-Meteo batch location validation failed: %s", exc)
             results[coordinates] = {
                 "status": "unavailable",
                 "reason": str(exc),
@@ -308,6 +310,7 @@ def fetch_batch_weather(locations):
 
         except WeatherServiceError as exc:
 
+            log.warning("Open-Meteo batch unavailable (%d locations): %s", len(batch), exc)
             for coordinates in batch:
                 results[coordinates] = {
                     "status": "unavailable",
@@ -316,7 +319,10 @@ def fetch_batch_weather(locations):
 
     return {
         "provider": "Open-Meteo",
-        "retrieved_at": datetime.now(timezone.utc),
+        "retrieved_at": min(
+            (result["retrieved_at"] for result in results.values() if "retrieved_at" in result),
+            default=datetime.now(timezone.utc),
+        ),
         "requested_locations": len(locations),
         "unique_locations": len(unique),
         "request_count": request_count,
