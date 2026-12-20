@@ -1,11 +1,11 @@
-import { PILOT_REGION } from '@/config/env';
+import { RESEARCH_COVERAGE } from '@/config/env';
 
 const IST_OFFSET_SUFFIX = '+05:30';
 const LOCAL_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
 const TIMEZONE_OFFSET_RE = /(?:Z|[+-]\d{2}:\d{2})$/i;
 
 const istDisplayFormatter = new Intl.DateTimeFormat('en-IN', {
-  timeZone: PILOT_REGION.timezone,
+  timeZone: RESEARCH_COVERAGE.timezone,
   year: 'numeric',
   month: 'short',
   day: '2-digit',
@@ -15,7 +15,7 @@ const istDisplayFormatter = new Intl.DateTimeFormat('en-IN', {
 });
 
 const istPartsFormatter = new Intl.DateTimeFormat('en-CA', {
-  timeZone: PILOT_REGION.timezone,
+  timeZone: RESEARCH_COVERAGE.timezone,
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',

@@ -8,6 +8,12 @@ import { useAnalysis } from '@/hooks/useAnalysis';
 import { useScenarioCompare } from '@/hooks/useScenarioCompare';
 import { toIstDateTimeLocalInput } from '@/lib/time';
 
+function selectResearchStation(prefix: string, city: string) {
+  const search = screen.getByLabelText(new RegExp(`Choose ${prefix} NOAA research station`, 'i'));
+  fireEvent.change(search, { target: { value: city } });
+  fireEvent.click(screen.getByRole('button', { name: `${city} NOAA station` }));
+}
+
 vi.mock('@/components/map/RouteMap', () => ({
   RouteMap: ({
     routes,
@@ -31,6 +37,7 @@ vi.mock('@/components/map/RouteMap', () => ({
 }));
 
 import { LocationSelector } from '@/components/spatial/LocationSelector';
+import { ReferenceTimeInput } from '@/components/spatial/ReferenceTimeInput';
 import { ScenarioComparisonPage } from '@/pages/ScenarioComparisonPage';
 import { SpatialWorkspacePage } from '@/pages/SpatialWorkspacePage';
 
@@ -61,6 +68,42 @@ afterEach(() => {
 });
 
 describe('LocationSelector', () => {
+  it('searches the compact station list and offers compatible nearby stations', () => {
+    const onChange = vi.fn();
+    renderWithProviders(
+      <LocationSelector
+        idPrefix="test-station-origin"
+        title="Origin"
+        value={{
+          label: 'Amritsar',
+          coordinates: { latitude: 31.63398, longitude: 74.87226 },
+          source: 'preset',
+        }}
+        onChange={onChange}
+        compatibleWith={{
+          label: 'Amritsar',
+          coordinates: { latitude: 31.63398, longitude: 74.87226 },
+          source: 'preset',
+        }}
+      />
+    );
+
+    expect(screen.getByLabelText(/Choose Origin NOAA research station/)).toBeInTheDocument();
+    expect(screen.getByText(/Nearby stations from Amritsar within 600 km straight-line/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Choose Origin NOAA research station/), {
+      target: { value: 'Chandigarh' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Chandigarh NOAA station' }));
+
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: expect.stringContaining('Chandigarh'),
+        source: 'preset',
+      })
+    );
+    expect(screen.queryByRole('button', { name: /^Delhi.*NOAA station$/ })).not.toBeInTheDocument();
+  });
+
   it('submits geocoding only on explicit submit and allows candidate selection', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(
       jsonResponse({
@@ -110,6 +153,26 @@ describe('LocationSelector', () => {
   });
 });
 
+describe('ReferenceTimeInput', () => {
+  it('keeps IST input visible and collapses technical timestamp conversions', () => {
+    renderWithProviders(
+      <ReferenceTimeInput
+        id="reference-time-test"
+        label="Reference Date & Time"
+        value="2026-12-19T12:30"
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText(/Reference Date & Time/)).toBeVisible();
+    const details = screen.getByText('Technical timestamp details').closest('details');
+    expect(details).not.toHaveAttribute('open');
+    expect(screen.getByText(/Aware ISO:/)).not.toBeVisible();
+    fireEvent.click(screen.getByText('Technical timestamp details'));
+    expect(screen.getByText(/Aware ISO:/)).toBeVisible();
+  });
+});
+
 describe('SpatialWorkspacePage', () => {
   it('rejects identical origin and destination without calling backend', () => {
     const fetchMock = vi.fn();
@@ -117,12 +180,24 @@ describe('SpatialWorkspacePage', () => {
 
     renderWithProviders(<SpatialWorkspacePage />, '/workspace');
 
-    const delhiButtons = screen.getAllByRole('button', { name: 'New Delhi' });
-    fireEvent.click(delhiButtons[0]!);
-    fireEvent.click(delhiButtons[1]!);
+    selectResearchStation('Origin', 'Delhi');
+    selectResearchStation('Destination', 'Delhi');
     fireEvent.click(screen.getByRole('button', { name: /Run Spatial Analysis/i }));
 
     expect(screen.getByText(/Origin and destination coordinates must differ/i)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects station pairs beyond the straight-line limit before calling the backend', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithProviders(<SpatialWorkspacePage />, '/workspace');
+
+    selectResearchStation('Origin', 'Amritsar');
+    selectResearchStation('Destination', 'Varanasi');
+    fireEvent.click(screen.getByRole('button', { name: /Run Spatial Analysis/i }));
+
+    expect(screen.getByText(/Straight-line distance is .* above the 600 km pre-check limit/i)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -258,8 +333,8 @@ describe('SpatialWorkspacePage', () => {
 
     renderWithProviders(<SpatialWorkspacePage />, '/workspace');
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'New Delhi' })[0]!);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Chandigarh' })[1]!);
+    selectResearchStation('Origin', 'Delhi');
+    selectResearchStation('Destination', 'Chandigarh');
     fireEvent.click(screen.getByRole('button', { name: /Run Spatial Analysis/i }));
 
     await waitFor(() => {
@@ -282,8 +357,8 @@ describe('ScenarioComparisonPage', () => {
 
     renderWithProviders(<ScenarioComparisonPage />, '/scenarios');
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'New Delhi' })[0]!);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Chandigarh' })[1]!);
+    selectResearchStation('Origin', 'Delhi');
+    selectResearchStation('Destination', 'Chandigarh');
 
     const sameIst = toIstDateTimeLocalInput(new Date(Date.now() + 2 * 60 * 60 * 1000)) ?? '2026-12-19T15:00';
     fireEvent.change(screen.getByLabelText(/Scenario 1 Time/i), { target: { value: sameIst } });
@@ -394,8 +469,8 @@ describe('ScenarioComparisonPage', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse(mockScenarioResponse)));
 
     renderWithProviders(<ScenarioComparisonPage />, '/scenarios');
-    fireEvent.click(screen.getAllByRole('button', { name: 'New Delhi' })[0]!);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Chandigarh' })[1]!);
+    selectResearchStation('Origin', 'Delhi');
+    selectResearchStation('Destination', 'Chandigarh');
     fireEvent.click(screen.getByRole('button', { name: /Compare Scenarios/i }));
 
     await waitFor(() => {

@@ -175,7 +175,7 @@ describe('PredictionPlayground', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('warns when coordinates are outside the pilot region', () => {
+  it('warns when coordinates are outside the research envelope', () => {
     renderWithProviders(<PredictionPlayground />);
 
     fireEvent.change(screen.getByRole('spinbutton', { name: /Latitude/i }), {
@@ -185,7 +185,7 @@ describe('PredictionPlayground', () => {
       target: { value: '72.8777' },
     });
 
-    expect(screen.getByText(/outside the historical Northern India pilot region/i)).toBeInTheDocument();
+    expect(screen.getByText(/outside the 15-station research inference envelope/i)).toBeInTheDocument();
   });
 
   it('runs prediction on explicit submit, guards duplicate clicks, and displays uncalibrated score', async () => {

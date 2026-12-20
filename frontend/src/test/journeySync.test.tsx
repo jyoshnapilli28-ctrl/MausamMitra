@@ -375,14 +375,14 @@ describe('Journey Planner synchronization', () => {
     );
   });
 
-  it('disables automatic popup panning', async () => {
+  it('keeps map popups visible by enabling automatic panning', async () => {
     await openJourney();
 
     for (const popup of screen.getAllByTestId(
       'journey-popup'
     )) {
       expect(popup).toHaveAttribute(
-        'data-auto-pan', 'false'
+        'data-auto-pan', 'true'
       );
     }
   });

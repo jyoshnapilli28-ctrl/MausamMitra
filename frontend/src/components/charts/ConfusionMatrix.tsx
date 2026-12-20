@@ -1,4 +1,5 @@
 import { formatNumber } from '@/lib/format';
+import { TableScrollArea } from '@/components/ui/TableScrollArea';
 
 interface ConfusionMatrixProps {
   truePositives: number;
@@ -21,10 +22,9 @@ export function ConfusionMatrix({
 
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto">
+      <TableScrollArea label={`Confusion matrix for ${subsetLabel}`}>
         <table
           className="w-full min-w-[340px] border-separate border-spacing-2 text-xs"
-          aria-label={`Confusion matrix for ${subsetLabel}`}
         >
           <thead>
             <tr>
@@ -108,7 +108,7 @@ export function ConfusionMatrix({
             </tr>
           </tbody>
         </table>
-      </div>
+      </TableScrollArea>
 
       <p className="text-xs leading-relaxed text-frost-muted">
         <strong className="text-frost-text">Practical meaning ({subsetLabel}):</strong> A false

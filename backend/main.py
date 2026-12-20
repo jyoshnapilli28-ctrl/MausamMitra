@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from ml.inference.predictor import load_models
+from ml.inference.research_config import load_research_manifest
 
 
 app = FastAPI(
@@ -65,9 +66,14 @@ def health():
 def model_info():
 
     regressor, classifier = load_models()
+    manifest = load_research_manifest()
+    dataset = manifest["dataset"]
+    coverage = manifest["inference_coverage"]
 
     return {
-        "model_version": "1.0.0-experimental",
+        "model_version": manifest["experiment_id"],
+
+        "experiment_id": manifest["experiment_id"],
 
         "regression_model":
             type(regressor["model"]).__name__,
@@ -75,21 +81,44 @@ def model_info():
         "classification_model":
             type(classifier["model"]).__name__,
 
+        "selected_regressor":
+            manifest["models"]["selected_regressor"],
+
         "features": regressor["features"],
 
         "feature_count":
             len(regressor["features"]),
 
-        "training_years": [2021, 2022, 2023],
+        "training_years": regressor["training_years"],
 
-        "validation_year": 2024,
+        "validation_year": regressor["validation_year"],
+
+        "training_samples": regressor["training_samples"],
 
         "test_period": {
             "start": "2025-01-01",
             "end": "2025-08-24"
         },
 
-        "classification_threshold": 0.10,
+        "dataset": {
+            "station_count": dataset["station_count"],
+            "cleaned_observations": dataset["cleaned_observations"],
+            "training_observations": dataset["training_observations"],
+            "validation_observations": dataset["validation_observations"],
+            "independent_test_observations": dataset["independent_test_observations"],
+        },
+
+        "inference_coverage": {
+            "min_latitude": coverage["min_latitude"],
+            "max_latitude": coverage["max_latitude"],
+            "min_longitude": coverage["min_longitude"],
+            "max_longitude": coverage["max_longitude"],
+            "validated_for_forecasts": coverage["validated_for_forecasts"],
+            "validated_for_road_conditions": coverage["validated_for_road_conditions"],
+            "description": coverage["description"],
+        },
+
+        "classification_threshold": classifier["threshold"],
 
         "forecast_validated": False,
 

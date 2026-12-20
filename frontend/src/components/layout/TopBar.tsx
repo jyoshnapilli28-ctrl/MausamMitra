@@ -1,5 +1,5 @@
 import { Clock, Menu } from 'lucide-react';
-import { PILOT_REGION } from '@/config/env';
+import { RESEARCH_COVERAGE } from '@/config/env';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
 interface TopBarProps {
@@ -37,7 +37,7 @@ export function TopBar({ title, subtitle, onOpenMobileMenu }: TopBarProps) {
             icon={<Clock className="h-3 w-3" />}
             className="hidden sm:inline-flex"
           >
-            {PILOT_REGION.timezoneLabel}
+            {RESEARCH_COVERAGE.timezoneLabel}
           </StatusBadge>
           <StatusBadge tone="experimental">v1.0.0-experimental</StatusBadge>
         </div>

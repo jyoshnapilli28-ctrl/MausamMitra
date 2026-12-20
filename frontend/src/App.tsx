@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AlertBanner } from '@/components/ui/AlertBanner';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
+import { CONSUMER_ROUTES, RESEARCH_ROUTES } from '@/config/brand';
 
 const HomePage = lazy(() =>
   import('@/pages/consumer/HomePage').then(
@@ -110,17 +111,17 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<RouteLoadingFallback />}>
       <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/journey-planner" element={<JourneyPlannerPage />} />
-        <Route path="/weather-explorer" element={<WeatherExplorerPage />} />
+        <Route path={CONSUMER_ROUTES.home} element={<HomePage />} />
+        <Route path={CONSUMER_ROUTES.journeyPlanner} element={<JourneyPlannerPage />} />
+        <Route path={CONSUMER_ROUTES.weatherExplorer} element={<WeatherExplorerPage />} />
 
-        <Route path="/research" element={<OverviewPage />} />
-        <Route path="/research/winter-intelligence" element={<WinterIntelligencePage />} />
-        <Route path="/research/spatial" element={<SpatialWorkspacePage />} />
-        <Route path="/research/scenarios" element={<ScenarioComparisonPage />} />
-        <Route path="/research/ml-lab" element={<MlLaboratoryPage />} />
-        <Route path="/research/data" element={<DataExplorerPage />} />
-        <Route path="/research/methodology" element={<MethodologyPage />} />
+        <Route path={RESEARCH_ROUTES.overview} element={<OverviewPage />} />
+        <Route path={RESEARCH_ROUTES.winter} element={<WinterIntelligencePage />} />
+        <Route path={RESEARCH_ROUTES.spatial} element={<SpatialWorkspacePage />} />
+        <Route path={RESEARCH_ROUTES.scenarios} element={<ScenarioComparisonPage />} />
+        <Route path={RESEARCH_ROUTES.mlLab} element={<MlLaboratoryPage />} />
+        <Route path={RESEARCH_ROUTES.data} element={<DataExplorerPage />} />
+        <Route path={RESEARCH_ROUTES.methodology} element={<MethodologyPage />} />
 
         <Route path="/workspace" element={<Navigate to="/research/spatial" replace />} />
         <Route path="/scenarios" element={<Navigate to="/research/scenarios" replace />} />

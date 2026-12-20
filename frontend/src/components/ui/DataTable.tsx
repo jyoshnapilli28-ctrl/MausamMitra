@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { TableScrollArea } from './TableScrollArea';
 
 export interface DataTableColumn<T> {
   key: string;
@@ -33,8 +34,9 @@ export function DataTable<T>({
   maxHeightClassName,
 }: DataTableProps<T>) {
   return (
-    <div
-      className={`overflow-x-auto rounded-lg border border-frost-border bg-frost-bg/40 ${maxHeightClassName ? `overflow-y-auto ${maxHeightClassName}` : ''}`.trim()}
+    <TableScrollArea
+      label={caption ?? 'Scrollable data table'}
+      className={maxHeightClassName ? `max-h-[460px] overflow-y-auto ${maxHeightClassName}` : ''}
     >
       <table className="min-w-full border-collapse text-xs">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
@@ -80,6 +82,6 @@ export function DataTable<T>({
           )}
         </tbody>
       </table>
-    </div>
+    </TableScrollArea>
   );
 }

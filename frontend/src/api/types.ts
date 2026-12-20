@@ -68,15 +68,34 @@ export interface HealthResponse {
 /** GET /api/v1/model/info */
 export interface ModelInfoResponse {
   model_version: string;
+  experiment_id?: string;
   regression_model: string;
   classification_model: string;
+  selected_regressor?: string;
   features: string[];
   feature_count: number;
   training_years: number[];
   validation_year: number;
+  training_samples?: number;
   test_period: {
     start: string;
     end: string;
+  };
+  dataset?: {
+    station_count: number;
+    cleaned_observations: number;
+    training_observations: number;
+    validation_observations: number;
+    independent_test_observations: number;
+  };
+  inference_coverage?: {
+    min_latitude: number;
+    max_latitude: number;
+    min_longitude: number;
+    max_longitude: number;
+    validated_for_forecasts: boolean;
+    validated_for_road_conditions: boolean;
+    description: string;
   };
   classification_threshold: number;
   forecast_validated: boolean;
@@ -172,6 +191,8 @@ export interface PredictionResponse {
   relative_humidity_pct: number;
   timestamp: string;
   model_version: string;
+  model_experiment?: string;
+  regression_model?: string;
   forecast_validated: boolean;
   road_level_validated: boolean;
   disclaimer: string;
@@ -260,6 +281,9 @@ export type AnalysisStatus = 'completed' | 'partial';
 export interface AnalysisResponse {
   application: string;
   analysis_version: string;
+  model_experiment?: string;
+  regression_model?: string;
+  classification_threshold?: number;
   status: AnalysisStatus;
   reference_time: string;
   generated_at: string;
@@ -296,6 +320,9 @@ export interface ScenarioEntry {
 /** POST /api/v1/scenarios/compare */
 export interface ScenarioComparisonResponse {
   application: string;
+  model_experiment?: string;
+  regression_model?: string;
+  classification_threshold?: number;
   status: AnalysisStatus;
   generated_at: string;
   route: ScenarioRouteSummary;

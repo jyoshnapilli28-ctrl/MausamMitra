@@ -184,3 +184,110 @@ export const EDA_FIGURES: EdaFigureSpec[] = [
       'Proportion of historical observations below the 1,000 m low-visibility threshold by calendar month.',
   },
 ];
+
+export const WINTER_EDA_FIGURES: EdaFigureSpec[] = [
+  {
+    id: 'expanded-station-representation',
+    src: '/figures/winter-expansion/station_representation.png',
+    sourcePath: 'reports/winter_expansion/figures/station_representation.png',
+    title: 'Station Representation',
+    caption:
+      'Raw and cleaned observation counts for all 15 NOAA stations. Reporting volume is unequal and must not be interpreted as visibility severity.',
+  },
+  {
+    id: 'expanded-observations-by-year',
+    src: '/figures/winter-expansion/observations_by_year.png',
+    sourcePath: 'reports/winter_expansion/figures/observations_by_year.png',
+    title: 'Observations by Year',
+    caption:
+      'Raw and cleaned counts by chronological split. The 2025 independent test data ends August 24 and is not a complete calendar year.',
+  },
+  {
+    id: 'expanded-visibility-distribution',
+    src: '/figures/winter-expansion/visibility_distribution.png',
+    sourcePath: 'reports/winter_expansion/figures/visibility_distribution.png',
+    title: 'Visibility Distribution',
+    caption:
+      'Cleaned station visibility measurements across the full combined dataset; observations do not constitute a city-wide sample.',
+  },
+  {
+    id: 'expanded-low-visibility-frequency',
+    src: '/figures/winter-expansion/low_visibility_by_city.png',
+    sourcePath: 'reports/winter_expansion/figures/low_visibility_by_city.png',
+    title: 'Station-Level Low-Visibility Frequency',
+    caption:
+      'Within-station proportion of cleaned reports below 1,000 m, shown with the station city labels. This is not a city-wide fog severity estimate.',
+  },
+  {
+    id: 'expanded-monthly-visibility',
+    src: '/figures/winter-expansion/monthly_visibility_heatmap.png',
+    sourcePath: 'reports/winter_expansion/figures/monthly_visibility_heatmap.png',
+    title: 'Monthly Visibility by Station City',
+    caption:
+      'Median visibility for each station city and calendar month using all available cleaned years.',
+  },
+  {
+    id: 'expanded-hourly-visibility',
+    src: '/figures/winter-expansion/hourly_visibility.png',
+    sourcePath: 'reports/winter_expansion/figures/hourly_visibility.png',
+    title: 'Hourly Visibility',
+    caption:
+      'Pooled median visibility by local hour (IST); unequal reporting volume means this is an observation-weighted profile.',
+  },
+  {
+    id: 'expanded-temperature-dew-point',
+    src: '/figures/winter-expansion/temperature_dew_point.png',
+    sourcePath: 'reports/winter_expansion/figures/temperature_dew_point.png',
+    title: 'Temperature and Dew Point',
+    caption:
+      'Sampled cleaned measurements coloured by observed visibility. Associations are descriptive and do not establish causal mechanisms.',
+  },
+  {
+    id: 'expanded-humidity-visibility',
+    src: '/figures/winter-expansion/humidity_visibility.png',
+    sourcePath: 'reports/winter_expansion/figures/humidity_visibility.png',
+    title: 'Relative Humidity and Visibility',
+    caption:
+      'Derived relative humidity compared with reported visibility. Station reporting frequencies differ, and the pattern is not causal evidence.',
+  },
+  {
+    id: 'expanded-wind-visibility',
+    src: '/figures/winter-expansion/wind_visibility.png',
+    sourcePath: 'reports/winter_expansion/figures/wind_visibility.png',
+    title: 'Wind Speed and Visibility',
+    caption:
+      'Median visibility across observed wind-speed bins. Counts and underlying station mix are provided in the reproducible report.',
+  },
+  {
+    id: 'expanded-feature-correlations',
+    src: '/figures/winter-expansion/feature_correlations.png',
+    sourcePath: 'reports/winter_expansion/figures/feature_correlations.png',
+    title: 'Feature Correlations',
+    caption:
+      'Pairwise Pearson correlations for the combined cleaned observations. Correlation is descriptive and does not establish causality.',
+  },
+  {
+    id: 'expanded-raw-cleaned-retention',
+    src: '/figures/winter-expansion/raw_cleaned_by_year.png',
+    sourcePath: 'reports/winter_expansion/figures/raw_cleaned_by_year.png',
+    title: 'Raw and Cleaned Counts by Year',
+    caption:
+      'Raw inputs compared with retained cleaned observations for each year.',
+  },
+  {
+    id: 'expanded-station-split',
+    src: '/figures/winter-expansion/split_by_station.png',
+    sourcePath: 'reports/winter_expansion/figures/split_by_station.png',
+    title: 'Train, Validation, and Test by Station',
+    caption:
+      'Per-station sample counts across the chronological training, validation, and partial-2025 test partitions.',
+  },
+  {
+    id: 'expanded-quality-availability',
+    src: '/figures/winter-expansion/quality_availability.png',
+    sourcePath: 'reports/winter_expansion/figures/quality_availability.png',
+    title: 'Measurement Availability after NOAA QC',
+    caption:
+      'Percentage of raw field reports retained with quality flag 1. Encoded missing sentinels and other quality flags are reported separately.',
+  },
+];

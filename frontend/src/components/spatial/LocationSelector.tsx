@@ -4,9 +4,15 @@ import type { Coordinates } from '@/api/types';
 import { AlertBanner } from '@/components/ui/AlertBanner';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import {
+  PROTOTYPE_LIMITS,
+  RESEARCH_COVERAGE_DESCRIPTION,
+  RESEARCH_COVERAGE_LABEL,
+  RESEARCH_STATIONS,
+} from '@/config/env';
 import { useLocationSearch } from '@/hooks/useLocationSearch';
-import { formatCoordinate } from '@/lib/format';
-import { isInsidePilotRegion } from '@/lib/geo';
+import { formatCoordinate, formatDistanceKm } from '@/lib/format';
+import { findNearbyResearchStations, isInsideResearchCoverage } from '@/lib/geo';
 
 export interface SelectedLocation {
   label: string;
@@ -14,13 +20,14 @@ export interface SelectedLocation {
   source: 'search' | 'preset';
 }
 
-export const PILOT_CITY_PRESETS: Array<{ label: string; coordinates: Coordinates }> = [
-  { label: 'New Delhi', coordinates: { latitude: 28.6138954, longitude: 77.2090057 } },
-  { label: 'Chandigarh', coordinates: { latitude: 30.7334421, longitude: 76.7797143 } },
-  { label: 'Amritsar', coordinates: { latitude: 31.6339793, longitude: 74.8722642 } },
-  { label: 'Lucknow', coordinates: { latitude: 26.8466937, longitude: 80.946166 } },
-  { label: 'Varanasi', coordinates: { latitude: 25.3176452, longitude: 82.9739144 } },
-];
+export const RESEARCH_STATION_PRESETS: Array<{ label: string; coordinates: Coordinates }> =
+  RESEARCH_STATIONS.map((station) => ({
+    label: station.city,
+    coordinates: {
+      latitude: station.latitude,
+      longitude: station.longitude,
+    },
+  }));
 
 interface LocationSelectorProps {
   idPrefix: string;
@@ -28,6 +35,7 @@ interface LocationSelectorProps {
   placeholder?: string;
   value: SelectedLocation | null;
   onChange: (next: SelectedLocation | null) => void;
+  compatibleWith?: SelectedLocation | null;
 }
 
 export function LocationSelector({
@@ -36,13 +44,23 @@ export function LocationSelector({
   placeholder = 'e.g., New Delhi, Chandigarh, Amritsar',
   value,
   onChange,
+  compatibleWith = null,
 }: LocationSelectorProps) {
   const [query, setQuery] = useState('');
+  const [stationQuery, setStationQuery] = useState('');
   const [searchSubmitted, setSearchSubmitted] = useState(false);
   const [inputError, setInputError] = useState<string | null>(null);
   const searchHook = useLocationSearch();
 
-  const insidePilot = value ? isInsidePilotRegion(value.coordinates) : true;
+  const insideCoverage = value ? isInsideResearchCoverage(value.coordinates) : true;
+  const matchingStations = stationQuery.trim()
+    ? RESEARCH_STATION_PRESETS.filter((station) =>
+        station.label.toLocaleLowerCase().includes(stationQuery.trim().toLocaleLowerCase())
+      )
+    : [];
+  const nearbyStations = compatibleWith
+    ? findNearbyResearchStations(compatibleWith.coordinates, value?.coordinates).slice(0, 3)
+    : [];
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -71,10 +89,11 @@ export function LocationSelector({
 
   const handleSelectPreset = (preset: { label: string; coordinates: Coordinates }) => {
     onChange({
-      label: `${preset.label} (verified pilot city preset)`,
+      label: `${preset.label} (NOAA research station)`,
       coordinates: preset.coordinates,
       source: 'preset',
     });
+    setStationQuery('');
     setInputError(null);
   };
 
@@ -88,8 +107,8 @@ export function LocationSelector({
           {title}
         </label>
         {value ? (
-          <StatusBadge tone={insidePilot ? 'healthy' : 'warning'}>
-            {insidePilot ? 'In Pilot Region' : 'Outside Pilot Bounds'}
+          <StatusBadge tone={insideCoverage ? 'healthy' : 'warning'}>
+            {insideCoverage ? 'Inside coordinate envelope' : 'Outside coordinate envelope'}
           </StatusBadge>
         ) : (
           <StatusBadge tone="neutral">Not Selected</StatusBadge>
@@ -127,20 +146,79 @@ export function LocationSelector({
         ) : null}
       </form>
 
-      {/* Optional pilot presets */}
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-        <span className="text-frost-subtle">Pilot presets:</span>
-        {PILOT_CITY_PRESETS.map((preset) => (
-          <button
-            key={`${idPrefix}-${preset.label}`}
-            type="button"
-            onClick={() => handleSelectPreset(preset)}
-            className="rounded border border-frost-border bg-frost-surface px-2 py-0.5 text-frost-muted transition-colors hover:border-frost-accent hover:text-frost-text"
+      <div className="space-y-1.5">
+        <label
+          htmlFor={`${idPrefix}-station-search`}
+          className="block text-[11px] font-medium text-frost-muted"
+        >
+          Choose {title} NOAA research station ({RESEARCH_STATIONS.length})
+        </label>
+        <input
+          id={`${idPrefix}-station-search`}
+          type="search"
+          value={stationQuery}
+          onChange={(event) => setStationQuery(event.target.value)}
+          placeholder="Search stations by city"
+          autoComplete="off"
+          className="w-full rounded-lg border border-frost-border bg-frost-bg px-3 py-2 text-xs text-frost-text placeholder:text-frost-subtle focus:border-frost-accent focus:outline-none"
+        />
+        {value?.source === 'preset' ? (
+          <p className="text-[11px] text-frost-subtle">Selected station: {value.label}</p>
+        ) : null}
+        {matchingStations.length > 0 ? (
+          <ul
+            aria-label={`${title} station search results`}
+            className="max-h-28 space-y-1 overflow-y-auto rounded-md border border-frost-border p-1"
           >
-            {preset.label}
-          </button>
-        ))}
+            {matchingStations.map((station) => (
+              <li key={`${idPrefix}-${station.label}`}>
+                <button
+                  type="button"
+                  onClick={() => handleSelectPreset(station)}
+                  className="w-full rounded px-2 py-1.5 text-left text-xs text-frost-text hover:bg-frost-elevated"
+                >
+                  {station.label} NOAA station
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : stationQuery.trim() ? (
+          <p className="text-[11px] text-frost-subtle">No research station matches that search.</p>
+        ) : null}
       </div>
+
+      {compatibleWith ? (
+        <div className="space-y-1 text-[11px]">
+          <p className="text-frost-subtle">
+            Nearby stations from {compatibleWith.label} within{' '}
+            {PROTOTYPE_LIMITS.maxDistanceKm} km straight-line:
+          </p>
+          {nearbyStations.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {nearbyStations.map((station) => (
+                <button
+                  key={station.station}
+                  type="button"
+                  onClick={() =>
+                    handleSelectPreset({ label: station.city, coordinates: station.coordinates })
+                  }
+                  className="rounded border border-frost-border bg-frost-surface px-2 py-1 text-frost-muted hover:border-frost-accent hover:text-frost-text"
+                >
+                  {station.city} · {formatDistanceKm(station.distanceKm, 0)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-frost-warn">
+              No different research station is within the straight-line limit. Search for a closer
+              location in the supported area.
+            </p>
+          )}
+          <p className="text-frost-subtle">
+            Direct distance is only a pre-check; the OSRM road distance may exceed the limit.
+          </p>
+        </div>
+      ) : null}
 
       {inputError ? (
         <p role="alert" className="text-xs text-frost-danger">
@@ -177,7 +255,7 @@ export function LocationSelector({
             </p>
             <ul className="max-h-44 space-y-1 overflow-y-auto pr-1">
               {searchHook.data.results.map((item, idx) => {
-                const candidateInPilot = isInsidePilotRegion({
+                const candidateInCoverage = isInsideResearchCoverage({
                   latitude: item.latitude,
                   longitude: item.longitude,
                 });
@@ -198,8 +276,8 @@ export function LocationSelector({
                           {formatCoordinate(item.latitude, 5)}, {formatCoordinate(item.longitude, 5)}
                         </span>
                       </span>
-                      <StatusBadge tone={candidateInPilot ? 'info' : 'warning'} className="shrink-0">
-                        {candidateInPilot ? 'Pilot' : 'Out'}
+                      <StatusBadge tone={candidateInCoverage ? 'info' : 'warning'} className="shrink-0">
+                        {candidateInCoverage ? 'Research envelope' : 'Out'}
                       </StatusBadge>
                     </button>
                   </li>
@@ -234,13 +312,13 @@ export function LocationSelector({
         </div>
       ) : null}
 
-      {value && !insidePilot ? (
+      {value && !insideCoverage ? (
         <div className="flex items-start gap-2 rounded-md border border-frost-warn/40 bg-frost-warn/10 px-3 py-2 text-[11px] text-amber-100">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-frost-warn" aria-hidden="true" />
           <p>
-            Selected coordinates are outside the supported Northern India pilot bounds
-            (24°–33°N, 73°–85°E). Backend analysis and scenario endpoints reject out-of-bounds
-            coordinates with HTTP 422.
+            Selected coordinates are outside the research station-coordinate envelope
+            ({RESEARCH_COVERAGE_LABEL}). {RESEARCH_COVERAGE_DESCRIPTION} Backend research
+            analysis and scenario endpoints reject out-of-envelope endpoints with HTTP 422.
           </p>
         </div>
       ) : null}

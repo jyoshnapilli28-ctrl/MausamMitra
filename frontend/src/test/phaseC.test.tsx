@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -132,18 +132,24 @@ describe('OverviewPage', () => {
 });
 
 describe('DataExplorerPage', () => {
-  it('renders verified statistics, 11 features, station imbalance, and 6 EDA figures with lightbox', () => {
+  it('renders combined research statistics, 11 features, station imbalance, and expanded EDA figures', () => {
     renderWithProviders(<DataExplorerPage />, ['/data']);
 
-    expect(screen.getByText('358,005')).toBeInTheDocument();
-    expect(screen.getByText('307,313')).toBeInTheDocument();
-    expect(screen.getByText(/Chandigarh/i, { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getAllByText('663,550').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('575,653').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Chandigarh/i, { selector: 'span' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('42071099999').length).toBeGreaterThan(0);
     expect(screen.getAllByText('relative_humidity').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText('dew_point_depression').length).toBeGreaterThanOrEqual(2);
 
-    // All 6 EDA figures present
-    const enlargeButtons = screen.getAllByRole('button', { name: /full size/i });
-    expect(enlargeButtons).toHaveLength(6);
+    // All expanded EDA figures present
+    const expandedEda = screen.getByRole('region', {
+      name: /Reproducible Exploratory Analysis — Combined Dataset/i,
+    });
+    const enlargeButtons = within(expandedEda).getAllByRole('button', {
+      name: /full size/i,
+    });
+    expect(enlargeButtons).toHaveLength(13);
 
     // Lightbox open & Escape close
     fireEvent.click(enlargeButtons[0]!);

@@ -4,6 +4,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { DisagreementChart } from '@/components/charts/DisagreementChart';
 import { VisibilityProfileChart } from '@/components/charts/VisibilityProfileChart';
 import { RouteMap } from '@/components/map/RouteMap';
+import { RouteDistanceFeedback } from '@/components/spatial/RouteDistanceFeedback';
 import { AnalysisErrorState } from '@/components/spatial/AnalysisErrorState';
 import { CoverageSummary } from '@/components/spatial/CoverageSummary';
 import {
@@ -26,10 +27,15 @@ import {
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { PROTOTYPE_LIMITS } from '@/config/env';
+import { PROTOTYPE_LIMITS, RESEARCH_COVERAGE_LABEL } from '@/config/env';
 import { useAnalysis } from '@/hooks/useAnalysis';
 import { formatNumber, formatPercent } from '@/lib/format';
-import { areCoordinatesEqual, isInsidePilotRegion } from '@/lib/geo';
+import {
+  areCoordinatesEqual,
+  geodesicDistanceKm,
+  isInsideResearchCoverage,
+  isWithinPrototypeGeodesicLimit,
+} from '@/lib/geo';
 import {
   formatIstTimestamp,
   istInputToAwareIso,
@@ -74,18 +80,27 @@ export function SpatialWorkspacePage() {
     if (analysis.isAnalyzing || analysis.isBlockedByOtherRequest) return;
 
     const errors: string[] = [];
-    if (!origin) errors.push('Select an origin location from search results or pilot presets.');
+    if (!origin) errors.push('Select an origin location from search results or research stations.');
     if (!destination) {
-      errors.push('Select a destination location from search results or pilot presets.');
+      errors.push('Select a destination location from search results or research stations.');
     }
     if (origin && destination && areCoordinatesEqual(origin.coordinates, destination.coordinates)) {
       errors.push('Origin and destination coordinates must differ.');
     }
-    if (origin && !isInsidePilotRegion(origin.coordinates)) {
-      errors.push('Origin is outside the Northern India pilot bounds (24°–33°N, 73°–85°E).');
+    if (origin && !isInsideResearchCoverage(origin.coordinates)) {
+      errors.push(`Origin is outside the 15-station research envelope (${RESEARCH_COVERAGE_LABEL}).`);
     }
-    if (destination && !isInsidePilotRegion(destination.coordinates)) {
-      errors.push('Destination is outside the Northern India pilot bounds (24°–33°N, 73°–85°E).');
+    if (destination && !isInsideResearchCoverage(destination.coordinates)) {
+      errors.push(`Destination is outside the 15-station research envelope (${RESEARCH_COVERAGE_LABEL}).`);
+    }
+    if (
+      origin &&
+      destination &&
+      !isWithinPrototypeGeodesicLimit(origin.coordinates, destination.coordinates)
+    ) {
+      errors.push(
+        `Straight-line distance is ${geodesicDistanceKm(origin.coordinates, destination.coordinates).toFixed(1)} km, above the ${PROTOTYPE_LIMITS.maxDistanceKm} km pre-check limit. Choose a closer location pair.`
+      );
     }
 
     const awareRef = istInputToAwareIso(referenceIst);
@@ -139,11 +154,13 @@ export function SpatialWorkspacePage() {
             <CardTitle>Analysis Configuration</CardTitle>
             <CardDescription>
               Reference time is used for simulated weather alignment along the route — it is not a
-              recommended departure time. Alternative routes may not always be returned by OSRM.
+              recommended departure time. The 15-station model envelope is not uniform spatial
+              validation; route samples outside it can fail. Alternative routes may not always be
+              returned by OSRM.
             </CardDescription>
           </div>
           <StatusBadge tone="neutral">
-            24°–33°N, 73°–85°E · Max 2 routes · ≤ 600 km · 40 samples
+            {RESEARCH_COVERAGE_LABEL} · Research envelope · Max 2 routes · ≤ 600 km · 40 samples
           </StatusBadge>
         </CardHeader>
 
@@ -154,6 +171,7 @@ export function SpatialWorkspacePage() {
               title="Origin"
               value={origin}
               onChange={setOrigin}
+              compatibleWith={destination}
             />
             <div className="flex items-center justify-center">
               <button
@@ -170,8 +188,13 @@ export function SpatialWorkspacePage() {
               title="Destination"
               value={destination}
               onChange={setDestination}
+              compatibleWith={origin}
             />
           </div>
+          <RouteDistanceFeedback
+            origin={origin?.coordinates ?? null}
+            destination={destination?.coordinates ?? null}
+          />
 
           <div className="grid grid-cols-1 gap-4 rounded-lg border border-frost-border bg-frost-bg/45 p-4 md:grid-cols-2">
             <ReferenceTimeInput
@@ -254,7 +277,7 @@ export function SpatialWorkspacePage() {
         <EmptyState
           icon={<MapIcon className="h-5 w-5" />}
           title="No spatial analysis run yet"
-          description="Select an origin and destination inside the Northern India pilot region, choose an IST reference time and sampling interval, then click Run Spatial Analysis."
+          description="Select locations inside the research station-coordinate envelope and within the straight-line pre-check limit, choose an IST reference time and sampling interval, then run the analysis. OSRM road routes are checked separately against the 600 km cap; intermediate estimates remain experimental and may have partial coverage."
         />
       ) : null}
 

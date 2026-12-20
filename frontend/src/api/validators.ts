@@ -229,6 +229,10 @@ export function validateHealthResponse(data: unknown): HealthResponse {
 export function validateModelInfoResponse(data: unknown): ModelInfoResponse {
   const obj = asObject(data, 'modelInfo');
   const testPeriodObj = asObject(obj.test_period, 'test_period');
+  const datasetObj = obj.dataset === undefined ? undefined : asObject(obj.dataset, 'dataset');
+  const coverageObj = obj.inference_coverage === undefined
+    ? undefined
+    : asObject(obj.inference_coverage, 'inference_coverage');
   const features = asArray(obj.features, 'features').map((f, i) => asString(f, `features[${i}]`));
   const trainingYears = asArray(obj.training_years, 'training_years').map((y, i) =>
     asFiniteNumber(y, `training_years[${i}]`)
@@ -236,16 +240,82 @@ export function validateModelInfoResponse(data: unknown): ModelInfoResponse {
 
   return {
     model_version: asString(obj.model_version, 'model_version'),
+    ...(obj.experiment_id === undefined
+      ? {}
+      : { experiment_id: asString(obj.experiment_id, 'experiment_id') }),
     regression_model: asString(obj.regression_model, 'regression_model'),
     classification_model: asString(obj.classification_model, 'classification_model'),
+    ...(obj.selected_regressor === undefined
+      ? {}
+      : { selected_regressor: asString(obj.selected_regressor, 'selected_regressor') }),
     features,
     feature_count: asFiniteNumber(obj.feature_count, 'feature_count'),
     training_years: trainingYears,
     validation_year: asFiniteNumber(obj.validation_year, 'validation_year'),
+    ...(obj.training_samples === undefined
+      ? {}
+      : { training_samples: asFiniteNumber(obj.training_samples, 'training_samples') }),
     test_period: {
       start: asString(testPeriodObj.start, 'test_period.start'),
       end: asString(testPeriodObj.end, 'test_period.end'),
     },
+    ...(datasetObj === undefined
+      ? {}
+      : {
+          dataset: {
+            station_count: asFiniteNumber(datasetObj.station_count, 'dataset.station_count'),
+            cleaned_observations: asFiniteNumber(
+              datasetObj.cleaned_observations,
+              'dataset.cleaned_observations'
+            ),
+            training_observations: asFiniteNumber(
+              datasetObj.training_observations,
+              'dataset.training_observations'
+            ),
+            validation_observations: asFiniteNumber(
+              datasetObj.validation_observations,
+              'dataset.validation_observations'
+            ),
+            independent_test_observations: asFiniteNumber(
+              datasetObj.independent_test_observations,
+              'dataset.independent_test_observations'
+            ),
+          },
+        }),
+    ...(coverageObj === undefined
+      ? {}
+      : {
+          inference_coverage: {
+            min_latitude: asFiniteNumber(
+              coverageObj.min_latitude,
+              'inference_coverage.min_latitude'
+            ),
+            max_latitude: asFiniteNumber(
+              coverageObj.max_latitude,
+              'inference_coverage.max_latitude'
+            ),
+            min_longitude: asFiniteNumber(
+              coverageObj.min_longitude,
+              'inference_coverage.min_longitude'
+            ),
+            max_longitude: asFiniteNumber(
+              coverageObj.max_longitude,
+              'inference_coverage.max_longitude'
+            ),
+            validated_for_forecasts: asBoolean(
+              coverageObj.validated_for_forecasts,
+              'inference_coverage.validated_for_forecasts'
+            ),
+            validated_for_road_conditions: asBoolean(
+              coverageObj.validated_for_road_conditions,
+              'inference_coverage.validated_for_road_conditions'
+            ),
+            description: asString(
+              coverageObj.description,
+              'inference_coverage.description'
+            ),
+          },
+        }),
     classification_threshold: asFiniteNumber(
       obj.classification_threshold,
       'classification_threshold'
@@ -506,6 +576,12 @@ export function validatePredictionResponse(data: unknown): PredictionResponse {
     relative_humidity_pct: asFiniteNumber(obj.relative_humidity_pct, 'relative_humidity_pct'),
     timestamp: asString(obj.timestamp, 'timestamp'),
     model_version: asString(obj.model_version, 'model_version'),
+    ...(obj.model_experiment === undefined
+      ? {}
+      : { model_experiment: asString(obj.model_experiment, 'model_experiment') }),
+    ...(obj.regression_model === undefined
+      ? {}
+      : { regression_model: asString(obj.regression_model, 'regression_model') }),
     forecast_validated: asBoolean(obj.forecast_validated, 'forecast_validated'),
     road_level_validated: asBoolean(obj.road_level_validated, 'road_level_validated'),
     disclaimer: asString(obj.disclaimer, 'disclaimer'),
@@ -547,6 +623,20 @@ export function validateAnalysisResponse(data: unknown): AnalysisResponse {
   return {
     application: asString(obj.application, 'application'),
     analysis_version: asString(obj.analysis_version, 'analysis_version'),
+    ...(obj.model_experiment === undefined
+      ? {}
+      : { model_experiment: asString(obj.model_experiment, 'model_experiment') }),
+    ...(obj.regression_model === undefined
+      ? {}
+      : { regression_model: asString(obj.regression_model, 'regression_model') }),
+    ...(obj.classification_threshold === undefined
+      ? {}
+      : {
+          classification_threshold: asFiniteNumber(
+            obj.classification_threshold,
+            'classification_threshold'
+          ),
+        }),
     status: validateStatus(obj.status, 'status'),
     reference_time: asString(obj.reference_time, 'reference_time'),
     generated_at: asString(obj.generated_at, 'generated_at'),
@@ -593,6 +683,20 @@ export function validateScenarioComparisonResponse(data: unknown): ScenarioCompa
 
   return {
     application: asString(obj.application, 'application'),
+    ...(obj.model_experiment === undefined
+      ? {}
+      : { model_experiment: asString(obj.model_experiment, 'model_experiment') }),
+    ...(obj.regression_model === undefined
+      ? {}
+      : { regression_model: asString(obj.regression_model, 'regression_model') }),
+    ...(obj.classification_threshold === undefined
+      ? {}
+      : {
+          classification_threshold: asFiniteNumber(
+            obj.classification_threshold,
+            'classification_threshold'
+          ),
+        }),
     status: validateStatus(obj.status, 'status'),
     generated_at: asString(obj.generated_at, 'generated_at'),
     route,

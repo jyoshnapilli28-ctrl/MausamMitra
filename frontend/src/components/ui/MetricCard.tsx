@@ -34,8 +34,8 @@ export function MetricCard({
 
   return (
     <Card className={`p-4 transition-colors duration-150 hover:border-frost-border-strong ${className}`.trim()}>
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-medium uppercase tracking-wider text-frost-muted">
+      <div className="flex min-w-0 items-start justify-between gap-2">
+        <span className="min-w-0 break-words text-xs font-medium uppercase tracking-wider text-frost-muted">
           {label}
         </span>
         {icon ? (
@@ -45,7 +45,7 @@ export function MetricCard({
         ) : null}
       </div>
 
-      <div className="mt-2 flex items-baseline gap-1.5">
+      <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-1.5">
         <span className="frost-num text-2xl font-semibold tracking-tight text-frost-text">
           {value}
         </span>

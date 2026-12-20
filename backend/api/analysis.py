@@ -16,6 +16,10 @@ from backend.optimization.sampling import (
 from backend.optimization.exposure import (
     analyze_exposure
 )
+from ml.inference.research_config import (
+    is_inside_research_coverage,
+    load_research_manifest,
+)
 
 
 router = APIRouter(
@@ -51,17 +55,19 @@ def analysis(request: AnalysisRequest):
             )
         )
 
-    # Restrict the experimental analysis region
     for point in [request.origin, request.destination]:
 
-        if not (
-            24 <= point.latitude <= 33
-            and 73 <= point.longitude <= 85
+        if not is_inside_research_coverage(
+            point.latitude,
+            point.longitude,
         ):
 
             raise HTTPException(
                 status_code=422,
-                detail="Outside experimental pilot region"
+                detail=(
+                    "Outside the 15-station research inference "
+                    "envelope"
+                )
             )
 
     try:
@@ -80,6 +86,12 @@ def analysis(request: AnalysisRequest):
             detail="Routing service unavailable"
         ) from exc
 
+    if not routes:
+        raise HTTPException(
+            status_code=422,
+            detail="OSRM returned no candidate routes for these locations"
+        )
+
     results = []
     skipped_routes = []
     total_samples = 0
@@ -90,7 +102,10 @@ def analysis(request: AnalysisRequest):
 
             skipped_routes.append({
                 "route_id": route["route_id"],
-                "reason": "Distance exceeds prototype limit"
+                "reason": (
+                    f"OSRM road distance {route['distance_km']:.1f} km exceeds "
+                    f"the {MAX_DISTANCE_KM} km prototype limit"
+                )
             })
 
             continue
@@ -147,6 +162,19 @@ def analysis(request: AnalysisRequest):
 
     if not results:
 
+        if skipped_routes and all(
+            route["reason"].startswith("OSRM road distance")
+            for route in skipped_routes
+        ):
+            distances = ", ".join(
+                f"{route['route_id']}: {route['reason']}"
+                for route in skipped_routes
+            )
+            raise HTTPException(
+                status_code=422,
+                detail=f"No route is within the {MAX_DISTANCE_KM} km OSRM road-distance limit. {distances}"
+            )
+
         raise HTTPException(
             status_code=422,
             detail="No candidates within prototype limits"
@@ -156,6 +184,8 @@ def analysis(request: AnalysisRequest):
         item["analysis"]["summary"]["successful_samples"]
         for item in results
     )
+    research_manifest = load_research_manifest()
+    model_metadata = research_manifest["models"]
 
     if successful == 0:
 
@@ -168,6 +198,12 @@ def analysis(request: AnalysisRequest):
         "application": "FrostRoute",
 
         "analysis_version": "1.0.0-experimental",
+
+        "model_experiment": research_manifest["experiment_id"],
+
+        "regression_model": model_metadata["selected_regressor"],
+
+        "classification_threshold": model_metadata["classification_threshold"],
 
         "status": (
             "completed"

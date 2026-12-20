@@ -1,4 +1,3 @@
-from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from functools import lru_cache
@@ -7,25 +6,70 @@ import joblib
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
-MODELS = ROOT / "ml" / "models"
-
-THRESHOLD = 0.10
+from ml.inference.research_config import (
+    EXPECTED_EXPERIMENT,
+    EXPECTED_FEATURES,
+    ROOT,
+    is_inside_research_coverage,
+    load_research_manifest,
+)
 
 
 @lru_cache(maxsize=1)
 def load_models():
-
-    regressor = joblib.load(
-        MODELS / "hist_gradient_boosting.joblib"
+    manifest = load_research_manifest()
+    model_config = manifest["models"]
+    artifacts = model_config["artifacts"]
+    regression_name = model_config["selected_regressor"]
+    regression_spec = artifacts[regression_name]
+    classifier_spec = artifacts["visibility_classifier"]
+    training_years = [
+        row["year"]
+        for row in manifest["dataset"]["by_year"]
+        if row["split"] == "training"
+    ]
+    validation_year = next(
+        row["year"]
+        for row in manifest["dataset"]["by_year"]
+        if row["split"] == "validation"
     )
+    training_stations = sorted(city["station"] for city in manifest["cities"])
 
-    classifier = joblib.load(
-        MODELS / "visibility_classifier.joblib"
-    )
+    def load_artifact(spec: dict, expected_target: str) -> dict:
+        if spec.get("experiment") != EXPECTED_EXPERIMENT:
+            raise ValueError("Model configuration has the wrong experiment identity")
+        if spec.get("features") != EXPECTED_FEATURES:
+            raise ValueError("Model configuration has unexpected feature names or order")
+        artifact_path = (ROOT / spec["path"]).resolve()
+        if not artifact_path.is_relative_to(ROOT):
+            raise ValueError("Model artifact path escapes the repository root")
+        if not artifact_path.is_file():
+            raise FileNotFoundError(f"Required expanded model artifact missing: {artifact_path}")
+
+        artifact = joblib.load(artifact_path)
+        if artifact.get("experiment") != EXPECTED_EXPERIMENT:
+            raise ValueError(f"Model artifact experiment mismatch: {artifact_path.name}")
+        if artifact.get("target") != expected_target:
+            raise ValueError(f"Model artifact target mismatch: {artifact_path.name}")
+        if artifact.get("features") != EXPECTED_FEATURES:
+            raise ValueError(f"Model artifact feature names or order mismatch: {artifact_path.name}")
+        if artifact.get("training_years") != training_years:
+            raise ValueError(f"Model artifact training period mismatch: {artifact_path.name}")
+        if artifact.get("validation_year") != validation_year:
+            raise ValueError(f"Model artifact validation period mismatch: {artifact_path.name}")
+        if artifact.get("training_samples") != manifest["dataset"]["training_observations"]:
+            raise ValueError(f"Model artifact training sample count mismatch: {artifact_path.name}")
+        if sorted(artifact.get("training_stations", [])) != training_stations:
+            raise ValueError(f"Model artifact station coverage mismatch: {artifact_path.name}")
+        return artifact
+
+    regressor = load_artifact(regression_spec, "visibility_m")
+    classifier = load_artifact(classifier_spec, "visibility_below_1000m")
 
     if regressor["features"] != classifier["features"]:
         raise ValueError("Model feature mismatch")
+    if classifier.get("threshold") != model_config["classification_threshold"]:
+        raise ValueError("Classifier threshold does not match research metadata")
 
     return regressor, classifier
 
@@ -122,9 +166,6 @@ def predict_visibility(
     wind_speed_ms: float,
     timestamp: datetime
 ):
-
-    regressor, classifier = load_models()
-
     features = build_features(
         latitude,
         longitude,
@@ -133,6 +174,13 @@ def predict_visibility(
         wind_speed_ms,
         timestamp
     )
+
+    if not is_inside_research_coverage(latitude, longitude):
+        raise ValueError(
+            "Coordinates are outside the 15-station research inference envelope"
+        )
+
+    regressor, classifier = load_models()
 
     X = pd.DataFrame(
         [features],
@@ -147,15 +195,17 @@ def predict_visibility(
     score = float(
         classifier["model"].predict_proba(X)[0, 1]
     )
+    manifest = load_research_manifest()
+    threshold = float(classifier["threshold"])
 
     return {
         "estimated_visibility_m": round(visibility, 2),
 
         "low_visibility_score": round(score, 4),
 
-        "classification_threshold": THRESHOLD,
+        "classification_threshold": threshold,
 
-        "low_visibility_flag": score >= THRESHOLD,
+        "low_visibility_flag": score >= threshold,
 
         "relative_humidity_pct": round(
             features["relative_humidity"], 2
@@ -163,7 +213,11 @@ def predict_visibility(
 
         "timestamp": timestamp.isoformat(),
 
-        "model_version": "1.0.0-experimental",
+        "model_version": manifest["experiment_id"],
+
+        "model_experiment": manifest["experiment_id"],
+
+        "regression_model": manifest["models"]["selected_regressor"],
 
         "forecast_validated": False,
 

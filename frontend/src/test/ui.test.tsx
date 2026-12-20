@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { AppErrorBoundary, AppRoutes, RouteLoadingFallback } from '@/App';
@@ -9,6 +9,7 @@ import { DataTable } from '@/components/ui/DataTable';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { TableScrollArea } from '@/components/ui/TableScrollArea';
 
 
 function RouteLocationProbe() {
@@ -38,6 +39,27 @@ function renderAppRoute(initialEntry: string) {
 }
 
 describe('Phase A UI primitives and shell', () => {
+  it('exposes wide tables as keyboard-accessible horizontal scroll regions', () => {
+    render(
+      <TableScrollArea label="Wide station metrics">
+        <table>
+          <tbody>
+            <tr>
+              <td>Station</td>
+              <td>Observation count</td>
+            </tr>
+          </tbody>
+        </table>
+      </TableScrollArea>
+    );
+
+    const region = screen.getByRole('region', { name: 'Wide station metrics' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toHaveAttribute('aria-describedby');
+    expect(document.getElementById(region.getAttribute('aria-describedby') ?? ''))
+      .toHaveTextContent(/touch swipe or keyboard arrow keys/i);
+  });
+
   it('renders scientific integrity disclaimer banner', () => {
     render(<DisclaimerBanner />);
     expect(screen.getByText(/Experimental Prototype:/i)).toBeInTheDocument();
@@ -111,6 +133,36 @@ describe('Phase A UI primitives and shell', () => {
       .toBeInTheDocument();
   }, 10000);
 
+  it('navigates to Winter Intelligence from the research sidebar without falling back home', async () => {
+    renderAppRoute('/research');
+
+    fireEvent.click(
+      await screen.findByRole('link', { name: /Winter Intelligence/i })
+    );
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Winter Intelligence',
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('current-route')).toHaveTextContent(
+      '/research/winter-intelligence'
+    );
+    expect(screen.getByText(/FrostRoute experimental prototype/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: /Every journey/i })
+    ).not.toBeInTheDocument();
+  }, 10000);
+
+  it('shows station-derived research coverage without pilot-region labels', async () => {
+    renderAppRoute('/research');
+
+    expect(await screen.findByText('15 station locations')).toBeInTheDocument();
+    expect(screen.getByText(/station-coordinate envelope/)).toBeInTheDocument();
+    expect(screen.queryByText(/pilot region/i)).not.toBeInTheDocument();
+  });
+
   it('renders accessible Suspense loading fallback', () => {
     render(<RouteLoadingFallback />);
     const status = screen.getByRole('status');
@@ -151,6 +203,27 @@ describe('Phase A UI primitives and shell', () => {
     ['/research/data', /Data Explorer/i],
     ['/research/methodology', /Methodology/i],
   ];
+
+  const sidebarRoutes: Array<[string, RegExp]> = [
+    ['Overview', /Overview Dashboard/i],
+    ['Winter Intelligence', /Winter Intelligence/i],
+    ['Data Explorer', /Data Explorer/i],
+    ['ML Laboratory', /ML Laboratory/i],
+    ['Methodology', /Methodology & Transparency/i],
+    ['Spatial Workspace', /Spatial Intelligence Workspace/i],
+    ['Scenario Comparison', /Scenario Comparison/i],
+  ];
+
+  it.each(sidebarRoutes)('navigates to %s from the sidebar', async (label, heading) => {
+    renderAppRoute('/research');
+
+    fireEvent.click((await screen.findAllByRole('link', { name: new RegExp(label, 'i') }))[0]!);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: heading })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('current-route')).not.toHaveTextContent(/^\/$/);
+  });
 
   it.each(primaryRoutes)(
     'lazy-loads primary route %s',

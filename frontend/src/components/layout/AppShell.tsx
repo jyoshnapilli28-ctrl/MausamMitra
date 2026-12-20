@@ -31,8 +31,8 @@ export function AppShell({ title, subtitle, children }: AppShellProps) {
         />
         <DisclaimerBanner />
 
-        <main id="main-content" className="flex-1 px-4 py-6 sm:px-6">
-          <div className="mx-auto max-w-7xl space-y-6">{children}</div>
+        <main id="main-content" className="min-w-0 flex-1 px-4 py-6 sm:px-6">
+          <div className="mx-auto min-w-0 max-w-7xl space-y-6">{children}</div>
         </main>
 
         <footer className="border-t border-frost-border bg-frost-bg px-4 py-4 text-xs text-frost-subtle sm:px-6">
@@ -41,7 +41,7 @@ export function AppShell({ title, subtitle, children }: AppShellProps) {
               FrostRoute experimental prototype · Sources: NOAA Global Hourly, Open-Meteo,
               OpenStreetMap / Nominatim, OSRM.
             </p>
-            <p className="shrink-0">Not validated for forecast inputs or road-level safety.</p>
+            <p className="sm:text-right">Not validated for forecast inputs or road-level safety.</p>
           </div>
         </footer>
       </div>

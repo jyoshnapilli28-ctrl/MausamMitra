@@ -1,0 +1,78 @@
+{
+  "dataset_sha256": "b0bf34fb2e1c1e8056b287543f40bdabadb233e063d8a514b574a24f5984402b",
+  "raw_observations": 663550,
+  "cleaned_observations": 575653,
+  "stations": 15,
+  "missing_values_after_preprocessing": 0,
+  "duplicate_station_timestamps_after_preprocessing": 0,
+  "raw_missing_columns_across_station_year_files": 0,
+  "visibility_below_1000m": 30074,
+  "figures": [
+    {
+      "filename": "station_representation.png",
+      "title": "Station representation (raw and cleaned)",
+      "source": "frontend/public/figures/winter-expansion/station_representation.png"
+    },
+    {
+      "filename": "observations_by_year.png",
+      "title": "Observations by year and chronological split",
+      "source": "frontend/public/figures/winter-expansion/observations_by_year.png"
+    },
+    {
+      "filename": "visibility_distribution.png",
+      "title": "Combined visibility distribution",
+      "source": "frontend/public/figures/winter-expansion/visibility_distribution.png"
+    },
+    {
+      "filename": "low_visibility_by_city.png",
+      "title": "Low-visibility frequency by station",
+      "source": "frontend/public/figures/winter-expansion/low_visibility_by_city.png"
+    },
+    {
+      "filename": "monthly_visibility_heatmap.png",
+      "title": "Monthly visibility by station city",
+      "source": "frontend/public/figures/winter-expansion/monthly_visibility_heatmap.png"
+    },
+    {
+      "filename": "hourly_visibility.png",
+      "title": "Hourly visibility profile (IST)",
+      "source": "frontend/public/figures/winter-expansion/hourly_visibility.png"
+    },
+    {
+      "filename": "temperature_dew_point.png",
+      "title": "Temperature and dew point relationship",
+      "source": "frontend/public/figures/winter-expansion/temperature_dew_point.png"
+    },
+    {
+      "filename": "humidity_visibility.png",
+      "title": "Relative humidity and visibility",
+      "source": "frontend/public/figures/winter-expansion/humidity_visibility.png"
+    },
+    {
+      "filename": "wind_visibility.png",
+      "title": "Wind speed and visibility",
+      "source": "frontend/public/figures/winter-expansion/wind_visibility.png"
+    },
+    {
+      "filename": "feature_correlations.png",
+      "title": "Feature correlations",
+      "source": "frontend/public/figures/winter-expansion/feature_correlations.png"
+    },
+    {
+      "filename": "raw_cleaned_by_year.png",
+      "title": "Raw and cleaned observations by year",
+      "source": "frontend/public/figures/winter-expansion/raw_cleaned_by_year.png"
+    },
+    {
+      "filename": "split_by_station.png",
+      "title": "Train, validation, and test representation by station",
+      "source": "frontend/public/figures/winter-expansion/split_by_station.png"
+    },
+    {
+      "filename": "quality_availability.png",
+      "title": "Raw field availability and quality indicators",
+      "source": "frontend/public/figures/winter-expansion/quality_availability.png"
+    }
+  ],
+  "interpretation_note": "Exploratory summaries use all cleaned years. 2025 is partial. Station observations are not city-wide samples, and reporting volume must not be interpreted as visibility severity."
+}

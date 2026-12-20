@@ -11,9 +11,11 @@ import {
 } from '@/lib/format';
 import {
   areCoordinatesEqual,
+  geodesicDistanceKm,
   geoJsonLineToLeaflet,
   geoJsonToLeafletTuple,
-  isInsidePilotRegion,
+  isInsideResearchCoverage,
+  isWithinPrototypeGeodesicLimit,
   isValidCoordinates,
 } from '@/lib/geo';
 import {
@@ -77,18 +79,18 @@ describe('time utilities (Asia/Kolkata)', () => {
 });
 
 describe('geospatial utilities', () => {
-  it('validates coordinates and pilot bounding box boundaries', () => {
+  it('validates coordinates and research envelope boundaries', () => {
     expect(isValidCoordinates({ latitude: 28.6139, longitude: 77.209 })).toBe(true);
     expect(isValidCoordinates({ latitude: 95, longitude: 77.209 })).toBe(false);
     expect(isValidCoordinates({ latitude: Number.NaN, longitude: 77.209 })).toBe(false);
 
-    // Exact corners included
-    expect(isInsidePilotRegion({ latitude: 24, longitude: 73 })).toBe(true);
-    expect(isInsidePilotRegion({ latitude: 33, longitude: 85 })).toBe(true);
+    // Exact envelope corners included
+    expect(isInsideResearchCoverage({ latitude: 24.744, longitude: 74.797 })).toBe(true);
+    expect(isInsideResearchCoverage({ latitude: 31.71, longitude: 91.586 })).toBe(true);
 
-    // Outside pilot region (e.g. Mumbai)
-    expect(isInsidePilotRegion({ latitude: 19.076, longitude: 72.8777 })).toBe(false);
-    expect(isInsidePilotRegion({ latitude: 33.0001, longitude: 77.2 })).toBe(false);
+    // Outside the station-coordinate envelope (e.g. Mumbai)
+    expect(isInsideResearchCoverage({ latitude: 19.076, longitude: 72.8777 })).toBe(false);
+    expect(isInsideResearchCoverage({ latitude: 31.7101, longitude: 77.2 })).toBe(false);
 
     expect(
       areCoordinatesEqual(
@@ -96,6 +98,18 @@ describe('geospatial utilities', () => {
         { latitude: 28.6, longitude: 77.2 }
       )
     ).toBe(true);
+  });
+
+  it('pre-checks straight-line route distance without asserting road-route distance', () => {
+    const delhi = { latitude: 28.6139, longitude: 77.209 };
+    const chandigarh = { latitude: 30.7334, longitude: 76.7797 };
+    const amritsar = { latitude: 31.634, longitude: 74.8723 };
+    const varanasi = { latitude: 25.3176, longitude: 82.9739 };
+
+    expect(geodesicDistanceKm(delhi, chandigarh)).toBeLessThan(600);
+    expect(isWithinPrototypeGeodesicLimit(delhi, chandigarh)).toBe(true);
+    expect(geodesicDistanceKm(amritsar, varanasi)).toBeGreaterThan(600);
+    expect(isWithinPrototypeGeodesicLimit(amritsar, varanasi)).toBe(false);
   });
 
   it('converts GeoJSON [lon, lat] to Leaflet [lat, lon] preserving precision', () => {

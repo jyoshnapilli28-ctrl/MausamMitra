@@ -35,13 +35,13 @@ export const WINTER_REGIONS = [
   {
     name: 'Bihar',
     description:
-      'Eastern Gangetic plains. Candidate region for extending winter visibility experiments.',
+      'Eastern Gangetic plains. Research region for extending winter visibility experiments.',
     cities: ['Patna', 'Gaya'],
   },
   {
     name: 'Assam',
     description:
-      'Northeastern valley conditions. Candidate region for evaluating geographical generalisation.',
+      'Northeastern valley conditions. Research region for evaluating geographical generalisation.',
     cities: ['Guwahati'],
   },
 ] as const;

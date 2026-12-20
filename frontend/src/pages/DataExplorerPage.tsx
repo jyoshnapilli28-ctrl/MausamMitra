@@ -15,10 +15,18 @@ import {
   CardTitle,
 } from '@/components/ui/Card';
 import { DataTable, type DataTableColumn } from '@/components/ui/DataTable';
+import { TableScrollArea } from '@/components/ui/TableScrollArea';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { CLEANED_DATASET_METADATA } from '@/data/cleanedMetadata.generated';
-import { EDA_FIGURES, MODEL_FEATURES, PREPROCESSING_STEPS, type ModelFeatureSpec } from '@/data/methodology';
+import {
+  EDA_FIGURES,
+  MODEL_FEATURES,
+  PREPROCESSING_STEPS,
+  WINTER_EDA_FIGURES,
+  type ModelFeatureSpec,
+} from '@/data/methodology';
+import { WINTER_EXPANSION } from '@/data/winterExpansion.generated';
 import {
   REPORT_SNAPSHOT,
   type QualityFlagAggregateRow,
@@ -39,6 +47,26 @@ interface PilotStationTableRow {
   cleaned_rows: number | null;
   below_1000m_raw: number;
   period: string;
+}
+
+interface ResearchStationTableRow {
+  city: string;
+  state: string;
+  station: string;
+  latitude: number;
+  longitude: number;
+  raw_rows: number;
+  cleaned_rows: number;
+  below_1000m: number;
+  period: string;
+}
+
+interface ResearchQualityFieldRow {
+  field: string;
+  raw_measurements: number;
+  valid_flag_1: number;
+  missing_sentinel: number;
+  accepted_pct: number;
 }
 
 export function DataExplorerPage() {
@@ -89,6 +117,74 @@ export function DataExplorerPage() {
     }
   );
 
+  const researchStationRows: ResearchStationTableRow[] = WINTER_EXPANSION.stations.map(
+    (station) => ({
+      city: station.city,
+      state: station.state_or_union_territory,
+      station: station.station,
+      latitude: station.latitude,
+      longitude: station.longitude,
+      raw_rows: station.raw_observations,
+      cleaned_rows: station.cleaned_observations,
+      below_1000m: station.low_visibility_observations_below_1000m,
+      period: `${station.first_observation.slice(0, 10)} → ${station.last_observation.slice(0, 10)}`,
+    })
+  );
+  const researchStationChartData = researchStationRows.map((row) => ({
+    city: row.city,
+    raw_rows: row.raw_rows,
+    cleaned_rows: row.cleaned_rows,
+  }));
+  const researchSplitChartData: YearSplitDatum[] = WINTER_EXPANSION.dataset.byYear.map(
+    (row) => ({
+      year: row.year === 2025 ? '2025*' : String(row.year),
+      rows: row.cleaned_observations,
+      split: row.split === 'training'
+        ? 'Training'
+        : row.split === 'validation'
+          ? 'Validation'
+          : 'Test (partial year)',
+    })
+  );
+  const researchQualityFlags = WINTER_EXPANSION.quality.quality_flags.map((row) => ({
+    feature: row.field,
+    quality_flag: row.quality_flag,
+    count: row.count,
+  }));
+  const qualityFieldTotals = new Map<string, ResearchQualityFieldRow>();
+  for (const stationYear of WINTER_EXPANSION.quality.station_years) {
+    for (const field of [
+      'temperature',
+      'dew_point',
+      'wind_speed',
+      'pressure',
+      'visibility',
+    ] as const) {
+      const values = stationYear.field_availability[field];
+      const current = qualityFieldTotals.get(field) ?? {
+        field,
+        raw_measurements: 0,
+        valid_flag_1: 0,
+        missing_sentinel: 0,
+        accepted_pct: 0,
+      };
+      const rawCount = Object.values(values.quality_flags).reduce(
+        (sum, count) => sum + count,
+        0
+      );
+      current.raw_measurements += rawCount;
+      current.valid_flag_1 += values.valid_flag_1;
+      current.missing_sentinel += values.missing_sentinel;
+      qualityFieldTotals.set(field, current);
+    }
+  }
+  const researchQualityFields = [...qualityFieldTotals.values()].map((row) => ({
+    ...row,
+    accepted_pct: row.raw_measurements
+      ? (100 * row.valid_flag_1) / row.raw_measurements
+      : 0,
+  }));
+
   const stationColumns: DataTableColumn<PilotStationTableRow>[] = [
     { key: 'city', header: 'City', render: (r) => <span className="font-medium">{r.city}</span> },
     { key: 'station', header: 'NOAA Station ID', numeric: true, render: (r) => r.station },
@@ -123,6 +219,86 @@ export function DataExplorerPage() {
       render: (r) => formatNumber(r.below_1000m_raw),
     },
     { key: 'period', header: 'Coverage Period', render: (r) => r.period },
+  ];
+
+  const researchStationColumns: DataTableColumn<ResearchStationTableRow>[] = [
+    { key: 'city', header: 'Station City', render: (r) => <span className="font-medium">{r.city}</span> },
+    { key: 'state', header: 'State / UT', render: (r) => r.state },
+    { key: 'station', header: 'NOAA Station ID', numeric: true, render: (r) => r.station },
+    {
+      key: 'coordinates',
+      header: 'Coordinates (Lat, Lon)',
+      numeric: true,
+      render: (r) => `${formatCoordinate(r.latitude, 4)}, ${formatCoordinate(r.longitude, 4)}`,
+    },
+    {
+      key: 'raw_rows',
+      header: 'Raw',
+      align: 'right',
+      numeric: true,
+      render: (r) => formatNumber(r.raw_rows),
+    },
+    {
+      key: 'cleaned_rows',
+      header: 'Cleaned',
+      align: 'right',
+      numeric: true,
+      render: (r) => formatNumber(r.cleaned_rows),
+    },
+    {
+      key: 'below_1000m',
+      header: 'Cleaned <1,000 m',
+      align: 'right',
+      numeric: true,
+      render: (r) => formatNumber(r.below_1000m),
+    },
+    { key: 'period', header: 'Observation Period', render: (r) => r.period },
+  ];
+
+  const researchQualityColumns: DataTableColumn<ResearchQualityFieldRow>[] = [
+    { key: 'field', header: 'NOAA Field', render: (r) => <span className="font-mono">{r.field}</span> },
+    {
+      key: 'raw_measurements',
+      header: 'Raw Measurements',
+      align: 'right',
+      numeric: true,
+      render: (r) => formatNumber(r.raw_measurements),
+    },
+    {
+      key: 'valid_flag_1',
+      header: 'Flag 1 Accepted',
+      align: 'right',
+      numeric: true,
+      render: (r) => formatNumber(r.valid_flag_1),
+    },
+    {
+      key: 'accepted_pct',
+      header: 'Accepted (%)',
+      align: 'right',
+      numeric: true,
+      render: (r) => `${r.accepted_pct.toFixed(2)}%`,
+    },
+    {
+      key: 'missing_sentinel',
+      header: 'NOAA Missing Sentinel',
+      align: 'right',
+      numeric: true,
+      render: (r) => formatNumber(r.missing_sentinel),
+    },
+  ];
+
+  const researchQualityFlagColumns: DataTableColumn<
+    (typeof researchQualityFlags)[number]
+  >[] = [
+    { key: 'feature', header: 'Field', render: (r) => <span className="font-mono">{r.feature}</span> },
+    { key: 'quality_flag', header: 'Encoded Quality Flag', render: (r) => r.quality_flag },
+    {
+      key: 'count',
+      header: 'Raw Reports',
+      align: 'right',
+      numeric: true,
+      render: (r) => formatNumber(r.count),
+    },
   ];
 
   const featureColumns: DataTableColumn<ModelFeatureSpec>[] = [
@@ -172,8 +348,163 @@ export function DataExplorerPage() {
   return (
     <AppShell
       title="Data Explorer"
-      subtitle="NOAA Global Hourly provenance, cleaned metadata, station balance, features, and EDA figures"
+      subtitle="Combined 15-station NOAA dataset, data quality, chronological splits, and exploratory analysis"
     >
+      <section aria-label="Combined 15-station dataset" className="space-y-5">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <MetricCard
+            label="Raw Observations"
+            value={formatNumber(WINTER_EXPANSION.dataset.rawRows)}
+            unit="rows"
+            detail="75 station-year files"
+            provenance="historical"
+          />
+          <MetricCard
+            label="Cleaned Observations"
+            value={formatNumber(WINTER_EXPANSION.dataset.combinedRows)}
+            unit="rows"
+            detail="SHA-256 verified combined dataset"
+            provenance="historical"
+          />
+          <MetricCard
+            label="Research Stations"
+            value={formatNumber(WINTER_EXPANSION.dataset.stations)}
+            unit="cities"
+            detail="Station observations are not city-wide samples"
+            provenance="historical"
+          />
+          <MetricCard
+            label="Below 1,000 m"
+            value={formatNumber(WINTER_EXPANSION.dataset.lowVisibilityRows)}
+            unit="cleaned observations"
+            detail="Full available 2021–2025* period"
+            provenance="historical"
+          />
+          <MetricCard
+            label="Training"
+            value={formatNumber(WINTER_EXPANSION.dataset.trainingRows)}
+            unit="2021–2023 observations"
+            provenance="historical"
+          />
+          <MetricCard
+            label="Validation"
+            value={formatNumber(WINTER_EXPANSION.dataset.validationRows)}
+            unit="2024 observations"
+            provenance="historical"
+          />
+          <MetricCard
+            label="Independent Test"
+            value={formatNumber(WINTER_EXPANSION.dataset.testRows)}
+            unit="2025* observations"
+            detail="January 1–August 24 only"
+            provenance="historical"
+          />
+          <MetricCard
+            label="Post-preprocessing Missing Values"
+            value={formatNumber(WINTER_EXPANSION.dataset.missingValuesAfterPreprocessing)}
+            unit="in combined rows"
+            detail={`Duplicate station timestamps: ${formatNumber(WINTER_EXPANSION.dataset.duplicateStationTimestampsAfterPreprocessing)}`}
+            provenance="historical"
+          />
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>All 15 Research Stations and Unequal Representation</CardTitle>
+            <CardDescription>
+              Station reporting rates range from sparse hourly coverage to frequent half-hourly
+              reports. Observation volume is not geographical coverage or visibility severity.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <StationCountsChart data={researchStationChartData} hasCleaned />
+            <DataTable
+              caption="All research station metadata and observation counts"
+              columns={researchStationColumns}
+              rows={researchStationRows}
+              rowKey={(row) => row.station}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Chronological Train, Validation, and Test Coverage</CardTitle>
+            <CardDescription>
+              The 2025 independent test period ends August 24; it is an incomplete calendar year.
+              Year-based splits avoid training on later observations.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <TemporalSplitsChart
+              data={researchSplitChartData}
+              metricLabel="Cleaned observations"
+            />
+          </CardContent>
+        </Card>
+
+        <div className="grid gap-5 xl:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Measurement Availability and NOAA Sentinels</CardTitle>
+              <CardDescription>
+                Raw counts use the official NOAA field-specific missing indicators and retain the
+                encoded quality flag separately. Only quality flag 1 entered the cleaned model
+                dataset.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DataTable
+                caption="Raw NOAA field availability and accepted quality-flag counts"
+                columns={researchQualityColumns}
+                rows={researchQualityFields}
+                rowKey={(row) => row.field}
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Quality-Control Flags</CardTitle>
+              <CardDescription>
+                Raw quality flag counts across all 75 source files; non-1 flags are excluded during
+                model preprocessing.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DataTable
+                caption="NOAA quality flag counts by measurement field"
+                columns={researchQualityFlagColumns}
+                rows={researchQualityFlags}
+                rowKey={(row) => `${row.feature}-${row.quality_flag}`}
+                maxHeightClassName="max-h-[460px]"
+              />
+            </CardContent>
+          </Card>
+        </div>
+
+        <section aria-labelledby="expanded-eda-heading" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="expanded-eda-heading"
+              className="inline-flex items-center gap-2 text-sm font-semibold tracking-wide text-frost-text"
+            >
+              <ImageIcon className="h-4 w-4 text-frost-accent" aria-hidden="true" />
+              Reproducible Exploratory Analysis — Combined Dataset
+            </h2>
+            <p className="text-xs text-frost-subtle">
+              All cleaned records · associations are descriptive, not causal
+            </p>
+          </div>
+          <FigureGallery figures={WINTER_EDA_FIGURES} />
+        </section>
+      </section>
+
+      <details className="rounded-xl border border-frost-border p-4">
+        <summary className="cursor-pointer font-semibold text-frost-accent">
+          Historical five-station dataset and exploratory analysis
+        </summary>
+        <div className="mt-4 space-y-5">
+      <h2 className="text-lg font-semibold text-frost-muted">Original five-station historical benchmark</h2>
       {/* Dataset Provenance */}
       <section aria-labelledby="provenance-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -434,7 +765,7 @@ export function DataExplorerPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto rounded-lg border border-frost-border bg-frost-bg/40">
+          <TableScrollArea label="Historical feature correlation matrix">
             <table className="min-w-full border-collapse text-xs">
               <caption className="sr-only">Pearson correlation matrix of weather variables</caption>
               <thead className="bg-frost-elevated text-frost-muted">
@@ -474,7 +805,7 @@ export function DataExplorerPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScrollArea>
         </CardContent>
       </Card>
 
@@ -491,6 +822,8 @@ export function DataExplorerPage() {
         </div>
         <FigureGallery figures={EDA_FIGURES} />
       </section>
+        </div>
+      </details>
     </AppShell>
   );
 }

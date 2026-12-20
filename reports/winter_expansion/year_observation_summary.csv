@@ -1,0 +1,6 @@
+year,raw_observations,cleaned_observations,low_visibility_observations_below_1000m,split
+2021,140794,123041,5524,training
+2022,145350,125391,5799,training
+2023,146153,126367,7002,training
+2024,140546,121987,8571,validation
+2025,90707,78867,3178,independent_test_partial_year

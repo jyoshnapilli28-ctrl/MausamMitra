@@ -104,10 +104,36 @@
   color: var(--frost-accent) !important;
 }
 
-/* Subtle dark scrollbars */
+/* Keep horizontal table scrolling discoverable in all desktop browsers. */
 * {
   scrollbar-width: thin;
   scrollbar-color: #334a6e #0b1120;
+}
+
+.research-table-scroll {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: auto;
+  scrollbar-color: #67e8f9 #172338;
+  touch-action: pan-x pan-y;
+}
+
+.research-table-scroll::-webkit-scrollbar {
+  height: 12px;
+}
+
+.research-table-scroll::-webkit-scrollbar-track {
+  background: #172338;
+  border-top: 1px solid #263854;
+}
+
+.research-table-scroll::-webkit-scrollbar-thumb {
+  background: #67e8f9;
+  border: 2px solid #172338;
+  border-radius: 9999px;
+}
+
+.research-table-scroll::-webkit-scrollbar-thumb:hover {
+  background: #38bdf8;
 }
 
 @media (prefers-reduced-motion: reduce) {

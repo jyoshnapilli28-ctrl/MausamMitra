@@ -18,6 +18,10 @@ from backend.optimization.sampling import (
 from backend.optimization.scenarios import (
     compare_scenarios
 )
+from ml.inference.research_config import (
+    is_inside_research_coverage,
+    load_research_manifest,
+)
 
 
 router = APIRouter(
@@ -55,14 +59,17 @@ def scenarios(request: ScenarioComparisonRequest):
         request.destination
     ]:
 
-        if not (
-            24 <= point.latitude <= 33
-            and 73 <= point.longitude <= 85
+        if not is_inside_research_coverage(
+            point.latitude,
+            point.longitude,
         ):
 
             raise HTTPException(
                 status_code=422,
-                detail="Outside experimental pilot region"
+                detail=(
+                    "Outside the 15-station research inference "
+                    "envelope"
+                )
             )
 
     try:
@@ -81,13 +88,22 @@ def scenarios(request: ScenarioComparisonRequest):
             detail="Routing service unavailable"
         ) from exc
 
+    if not routes:
+        raise HTTPException(
+            status_code=422,
+            detail="OSRM returned no candidate routes for these locations"
+        )
+
     route = routes[0]
 
     if route["distance_km"] > MAX_DISTANCE_KM:
 
         raise HTTPException(
             status_code=422,
-            detail="Route exceeds prototype distance limit"
+            detail=(
+                f"OSRM road route is {route['distance_km']:.1f} km; "
+                f"the prototype limit is {MAX_DISTANCE_KM} km"
+            )
         )
 
     sampled = sample_geometry(
@@ -117,6 +133,8 @@ def scenarios(request: ScenarioComparisonRequest):
         item["summary"]["successful_samples"]
         for item in comparison["scenarios"]
     )
+    research_manifest = load_research_manifest()
+    model_metadata = research_manifest["models"]
 
     if successful == 0:
 
@@ -133,6 +151,12 @@ def scenarios(request: ScenarioComparisonRequest):
             if successful == total
             else "partial"
         ),
+
+        "model_experiment": research_manifest["experiment_id"],
+
+        "regression_model": model_metadata["selected_regressor"],
+
+        "classification_threshold": model_metadata["classification_threshold"],
 
         "generated_at":
             datetime.now(timezone.utc).isoformat(),

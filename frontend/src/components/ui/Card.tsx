@@ -8,7 +8,7 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 export function Card({ children, className = '', ...rest }: CardProps) {
   return (
     <div
-      className={`rounded-xl border border-frost-border bg-frost-surface shadow-card ${className}`.trim()}
+      className={`min-w-0 rounded-xl border border-frost-border bg-frost-surface shadow-card ${className}`.trim()}
       {...rest}
     >
       {children}
@@ -18,7 +18,7 @@ export function Card({ children, className = '', ...rest }: CardProps) {
 
 export function CardHeader({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`border-b border-frost-border/80 px-5 py-4 ${className}`.trim()}>
+    <div className={`min-w-0 border-b border-frost-border/80 px-5 py-4 ${className}`.trim()}>
       {children}
     </div>
   );
@@ -26,7 +26,7 @@ export function CardHeader({ children, className = '' }: { children: ReactNode; 
 
 export function CardTitle({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <h2 className={`text-sm font-semibold tracking-wide text-frost-text ${className}`.trim()}>
+    <h2 className={`break-words text-sm font-semibold tracking-wide text-frost-text ${className}`.trim()}>
       {children}
     </h2>
   );
@@ -34,12 +34,12 @@ export function CardTitle({ children, className = '' }: { children: ReactNode; c
 
 export function CardDescription({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <p className={`mt-1 text-xs leading-relaxed text-frost-muted ${className}`.trim()}>
+    <p className={`mt-1 break-words text-xs leading-relaxed text-frost-muted ${className}`.trim()}>
       {children}
     </p>
   );
 }
 
 export function CardContent({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`px-5 py-4 ${className}`.trim()}>{children}</div>;
+  return <div className={`min-w-0 px-5 py-4 ${className}`.trim()}>{children}</div>;
 }

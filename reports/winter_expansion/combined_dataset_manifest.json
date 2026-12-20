@@ -1,0 +1,13 @@
+{
+  "baseline_rows": 307313,
+  "candidate_rows": 268340,
+  "combined_rows": 575653,
+  "stations": 15,
+  "features_and_metadata_columns": 18,
+  "visibility_below_1000m": 30074,
+  "first_observation": "2021-01-01T00:00:00+00:00",
+  "last_observation": "2025-08-24T21:30:00+00:00",
+  "baseline_sha256": "a306accba71a4bc711b00c5043fb021f387db8838e777870981bc75743c30d72",
+  "candidate_sha256": "843c002180698ab4a79ef7ee1b239288d85accc0d2d2f345fc5b6514e4ad7a90",
+  "combined_sha256": "b0bf34fb2e1c1e8056b287543f40bdabadb233e063d8a514b574a24f5984402b"
+}

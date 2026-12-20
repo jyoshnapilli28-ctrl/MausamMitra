@@ -355,8 +355,8 @@ export function JourneyMap({
             >
               <Popup
                 maxWidth={210}
-                autoPan={false}
-                keepInView={false}
+                autoPan
+                autoPanPadding={[12, 12]}
               >
                 <CompactWeather
                   sample={sample}
@@ -392,7 +392,11 @@ export function JourneyMap({
               weight: 3,
             }}
           >
-            <Popup maxWidth={210} autoPan={false}>
+            <Popup
+              maxWidth={210}
+              autoPan
+              autoPanPadding={[12, 12]}
+            >
               {selected.samples[0] && (
                 <CompactWeather
                   sample={selected.samples[0]}
@@ -423,7 +427,11 @@ export function JourneyMap({
               weight: 3,
             }}
           >
-            <Popup maxWidth={210} autoPan={false}>
+            <Popup
+              maxWidth={210}
+              autoPan
+              autoPanPadding={[12, 12]}
+            >
               {selected.samples[selected.samples.length - 1] && (
                 <CompactWeather
                   sample={selected.samples[selected.samples.length - 1]!}

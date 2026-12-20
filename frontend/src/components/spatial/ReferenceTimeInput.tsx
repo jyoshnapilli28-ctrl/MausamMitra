@@ -38,9 +38,12 @@ export function ReferenceTimeInput({
         }`}
       />
       {utcPreview ? (
-        <p className="frost-num font-mono text-[11px] text-frost-subtle">
-          Aware ISO: {aware} · UTC: {utcPreview}
-        </p>
+        <details className="text-[11px] text-frost-subtle">
+          <summary className="cursor-pointer">Technical timestamp details</summary>
+          <p className="frost-num mt-1 font-mono">
+            Aware ISO: {aware} · UTC: {utcPreview}
+          </p>
+        </details>
       ) : null}
       {helperText ? <p className="text-[11px] text-frost-subtle">{helperText}</p> : null}
       {error ? (

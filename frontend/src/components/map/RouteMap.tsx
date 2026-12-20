@@ -19,7 +19,7 @@ import {
   formatExperimentalScore,
   formatVisibilityMeters,
 } from '@/lib/format';
-import { geoJsonLineToLeaflet, PILOT_REGION_BOUNDS, type LatLonTuple } from '@/lib/geo';
+import { geoJsonLineToLeaflet, RESEARCH_COVERAGE_BOUNDS, type LatLonTuple } from '@/lib/geo';
 
 export interface MapRouteLayer {
   routeId: string;
@@ -61,7 +61,7 @@ function FitBoundsHelper({
       } else if (pts.length === 1 && pts[0]) {
         map.setView(pts[0], 8, { animate: false });
       } else {
-        map.fitBounds(PILOT_REGION_BOUNDS, { padding: [20, 20], animate: false });
+        map.fitBounds(RESEARCH_COVERAGE_BOUNDS, { padding: [20, 20], animate: false });
       }
     };
 
@@ -173,7 +173,7 @@ export function RouteMap({
           {/* Subtle pilot bounding box outline */}
           <Pane name="frost-bounds" style={{ zIndex: 350 }}>
             <Rectangle
-              bounds={PILOT_REGION_BOUNDS}
+              bounds={RESEARCH_COVERAGE_BOUNDS}
               pathOptions={{
                 color: '#475569',
                 weight: 1,
@@ -337,7 +337,7 @@ export function RouteMap({
             className="h-2.5 w-2.5 rounded-sm border border-dashed border-[#475569]"
             aria-hidden="true"
           />
-          Pilot bounds (24°–33°N, 73°–85°E)
+          Station-coordinate envelope (not uniform validation)
         </span>
         <span className="text-frost-subtle">
           Basemap: OpenStreetMap standard tiles (low-volume prototype use, subject to OSMF tile

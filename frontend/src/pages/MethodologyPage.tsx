@@ -8,7 +8,11 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/Card';
+import { TableScrollArea } from '@/components/ui/TableScrollArea';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { RESEARCH_COVERAGE_LABEL } from '@/config/env';
+import { WINTER_EXPANSION } from '@/data/winterExpansion.generated';
+import { WINTER_REGRESSORS } from '@/data/winterRegressors.generated';
 
 const LIMITATIONS = [
   {
@@ -29,7 +33,7 @@ const LIMITATIONS = [
   {
     title: 'Unequal station coverage',
     detail:
-      'Chandigarh has substantially fewer historical records (~6× lower) than Delhi, Amritsar, Lucknow, and Varanasi, creating uneven regional representation.',
+      'Reporting frequency differs substantially among the 15 stations. Higher observation counts increase a station’s contribution to pooled model fitting and metrics; this does not establish greater local visibility severity.',
   },
   {
     title: 'Partial-year independent test set',
@@ -103,11 +107,147 @@ const ATTRIBUTIONS = [
 ];
 
 export function MethodologyPage() {
+  const expandedClassifierTest = WINTER_REGRESSORS.classifier.test.find(
+    (row) =>
+      row.model === 'expanded_15' &&
+      row.scope === 'all_15' &&
+      row.season === 'all_2025'
+  );
+
   return (
     <AppShell
       title="Methodology & Transparency"
       subtitle="System architecture, modeling approach, spatial sampling, known limitations, and data attribution"
     >
+      <h2 className="text-lg font-semibold text-frost-muted">
+        Expanded 15-station research methodology and experimental limitations
+      </h2>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Research Design, Coverage, and Data Processing</CardTitle>
+          <CardDescription>
+            Primary experiment: NOAA Global Hourly records from 15 selected Indian station cities.
+            Station measurements are not city-wide samples and do not establish causal weather
+            mechanisms.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4 text-xs leading-relaxed text-frost-muted">
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="rounded-lg border border-frost-border bg-frost-bg/45 p-4">
+              <h3 className="font-semibold text-frost-text">Selection and geographic scope</h3>
+              <p className="mt-1">
+                Research locations: {WINTER_EXPANSION.stations.map((station) => station.city).join(', ')}.
+                Metadata uses station IDs and coordinates from NOAA ISD history; geographic
+                inference is limited to the rectangular envelope {RESEARCH_COVERAGE_LABEL}, not
+                nationwide validation.
+              </p>
+            </div>
+            <div className="rounded-lg border border-frost-border bg-frost-bg/45 p-4">
+              <h3 className="font-semibold text-frost-text">Observed dataset</h3>
+              <p className="mt-1">
+                {WINTER_EXPANSION.dataset.rawRows.toLocaleString('en-IN')} raw observations were
+                acquired from 75 station-year files. The combined cleaned dataset contains{' '}
+                {WINTER_EXPANSION.dataset.combinedRows.toLocaleString('en-IN')} rows and{' '}
+                {WINTER_EXPANSION.dataset.lowVisibilityRows.toLocaleString('en-IN')} observations
+                below 1,000 m, from {WINTER_EXPANSION.dataset.firstObservation.slice(0, 10)} through{' '}
+                {WINTER_EXPANSION.dataset.lastObservation.slice(0, 10)}.
+              </p>
+            </div>
+            <div className="rounded-lg border border-frost-border bg-frost-bg/45 p-4">
+              <h3 className="font-semibold text-frost-text">Quality and preprocessing</h3>
+              <p className="mt-1">
+                NOAA encoded values and field-specific missing sentinels are interpreted according
+                to the ISD format. Retain observations with quality flag 1 for selected model
+                measurements, enforce documented physical bounds, prefer FM-15 over competing
+                valid reports for a duplicate station timestamp, and derive features only after
+                retaining complete valid records. No synthetic observations are used.
+              </p>
+            </div>
+            <div className="rounded-lg border border-frost-border bg-frost-bg/45 p-4">
+              <h3 className="font-semibold text-frost-text">Eleven model inputs</h3>
+              <p className="mt-1 font-mono text-[11px] text-frost-accent-alt">
+                {WINTER_EXPANSION.features.join(', ')}
+              </p>
+              <p className="mt-1">
+                Relative humidity is derived from temperature and dew point; dew-point depression
+                is temperature minus dew point; local hour and month use sine/cosine encodings.
+              </p>
+            </div>
+          </div>
+
+          <TableScrollArea label="Chronological experiment data partitions">
+            <table className="min-w-full text-left text-xs">
+              <caption className="sr-only">Chronological experiment data partitions</caption>
+              <thead className="bg-frost-elevated text-frost-muted">
+                <tr>
+                  <th scope="col" className="p-3">Partition</th>
+                  <th scope="col" className="p-3">Period</th>
+                  <th scope="col" className="p-3 text-right">Cleaned observations</th>
+                </tr>
+              </thead>
+              <tbody>
+                {WINTER_EXPANSION.dataset.byYear.map((year) => (
+                  <tr key={year.year} className="border-t border-frost-border">
+                    <th scope="row" className="p-3 font-medium">
+                      {year.split === 'training'
+                        ? 'Training'
+                        : year.split === 'validation'
+                          ? 'Validation'
+                          : 'Independent test (partial)'}
+                    </th>
+                    <td className="p-3">
+                      {year.year}{year.year === 2025 ? ' through August 24' : ''}
+                    </td>
+                    <td className="p-3 text-right">
+                      {year.cleaned_observations.toLocaleString('en-IN')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScrollArea>
+
+          <div className="rounded-lg border border-frost-accent/35 bg-frost-accent/10 p-4">
+            <h3 className="font-semibold text-frost-text">Model selection and evaluation</h3>
+            <p className="mt-1">
+              Dummy, Linear Regression, Random Forest, and HistGradientBoosting regressors were
+              trained on 2021–2023 and compared on 2024 validation data.{' '}
+              {WINTER_REGRESSORS.selection.selected_model} was selected using minimum validation
+              MAE ({WINTER_REGRESSORS.selection.validation_mae.toFixed(2)} m); the selected model
+              was not changed based on independent test results. A separate low-visibility
+              classifier uses the recorded 0.10 threshold and is evaluated independently from
+              regression-derived threshold metrics.
+            </p>
+            <p className="mt-1">
+              The 2025 independent test includes{' '}
+              {WINTER_EXPANSION.dataset.testRows.toLocaleString('en-IN')} observations through
+              August 24 only; January–February contributes{' '}
+              {WINTER_EXPANSION.dataset.winterTestRows.toLocaleString('en-IN')} rows. These
+              retrospective station metrics do not validate forecast inputs, road-level
+              conditions, or safe travel recommendations.
+            </p>
+            {expandedClassifierTest ? (
+              <p className="mt-1">
+                The separately trained classifier’s partial-2025 test metrics at threshold{' '}
+                {WINTER_REGRESSORS.classifier.threshold.toFixed(2)} are precision{' '}
+                {expandedClassifierTest.precision.toFixed(3)}, recall{' '}
+                {expandedClassifierTest.recall.toFixed(3)}, F1{' '}
+                {expandedClassifierTest.f1.toFixed(3)}, ROC-AUC{' '}
+                {expandedClassifierTest.roc_auc.toFixed(3)}, and Brier score{' '}
+                {expandedClassifierTest.brier_score.toFixed(3)}. These are historical classifier
+                results, not calibrated risk probabilities.
+              </p>
+            ) : (
+              <p className="mt-1">
+                Dedicated classifier test metrics are unavailable in the generated snapshot.
+                Regression-derived classification metrics are not substituted.
+              </p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Architecture */}
       <Card>
         <CardHeader>

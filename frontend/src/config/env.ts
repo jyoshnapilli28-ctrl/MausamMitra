@@ -1,3 +1,5 @@
+import { WINTER_EXPANSION } from '@/data/winterExpansion.generated';
+
 export const API_CONFIG = {
   baseUrl: (import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000').replace(/\/+$/, ''),
   timeoutMs: parsePositiveInt(import.meta.env.VITE_API_TIMEOUT_MS, 30_000),
@@ -17,14 +19,33 @@ export const MAP_CONFIG = {
   maxZoom: 19,
 } as const;
 
-export const PILOT_REGION = {
-  minLat: 24,
-  maxLat: 33,
-  minLon: 73,
-  maxLon: 85,
+export const RESEARCH_STATIONS = WINTER_EXPANSION.stations.map((station) => ({
+  city: station.city,
+  station: station.station,
+  latitude: station.latitude,
+  longitude: station.longitude,
+})) as ReadonlyArray<{
+  city: string;
+  station: string;
+  latitude: number;
+  longitude: number;
+}>;
+
+export const RESEARCH_COVERAGE = {
+  minLat: Math.min(...RESEARCH_STATIONS.map((station) => station.latitude)),
+  maxLat: Math.max(...RESEARCH_STATIONS.map((station) => station.latitude)),
+  minLon: Math.min(...RESEARCH_STATIONS.map((station) => station.longitude)),
+  maxLon: Math.max(...RESEARCH_STATIONS.map((station) => station.longitude)),
   timezone: 'Asia/Kolkata',
   timezoneLabel: 'IST (UTC+05:30)',
 } as const;
+
+export const RESEARCH_COVERAGE_LABEL =
+  `${RESEARCH_COVERAGE.minLat.toFixed(2)}°–${RESEARCH_COVERAGE.maxLat.toFixed(2)}°N, ` +
+  `${RESEARCH_COVERAGE.minLon.toFixed(2)}°–${RESEARCH_COVERAGE.maxLon.toFixed(2)}°E`;
+
+export const RESEARCH_COVERAGE_DESCRIPTION =
+  `Envelope around ${RESEARCH_STATIONS.length} research station coordinates; not uniform spatial validation.`;
 
 export const PROTOTYPE_LIMITS = {
   maxDistanceKm: 600,

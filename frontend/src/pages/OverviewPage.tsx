@@ -1,3 +1,4 @@
+import { UnifiedResearchSummary } from '@/components/research/UnifiedResearchSummary';
 import {
   Activity,
   ArrowRight,
@@ -23,6 +24,7 @@ import {
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { StatusBadge, type BadgeTone } from '@/components/ui/StatusBadge';
+import { RESEARCH_COVERAGE_LABEL } from '@/config/env';
 import { REPORT_SNAPSHOT } from '@/data/reportSnapshot.generated';
 import { useBackendStatus } from '@/hooks/useBackendStatus';
 import { formatMetric, formatNumber, formatVisibilityMeters } from '@/lib/format';
@@ -121,6 +123,9 @@ export function OverviewPage() {
       title="Overview Dashboard"
       subtitle="Verified historical evaluation summary and live backend subsystem status"
     >
+      <UnifiedResearchSummary />
+      <h2 className="text-lg font-semibold text-frost-muted">Research prototype and system status</h2>
+
       {/* Project Introduction */}
       <Card>
         <CardContent className="p-5 sm:p-6">
@@ -128,7 +133,9 @@ export function OverviewPage() {
             <div className="max-w-3xl space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge tone="experimental">Experimental Prototype</StatusBadge>
-                <StatusBadge tone="info">Pilot Region: Northern India (24°–33°N, 73°–85°E)</StatusBadge>
+                <StatusBadge tone="info">
+                  15-station research envelope: {RESEARCH_COVERAGE_LABEL}
+                </StatusBadge>
               </div>
               <h2 className="text-xl font-semibold tracking-tight text-frost-text sm:text-2xl">
                 FrostRoute — AI-Powered Winter Mobility Intelligence
@@ -142,16 +149,26 @@ export function OverviewPage() {
               </p>
             </div>
             <div className="shrink-0 rounded-lg border border-frost-border bg-frost-bg/60 px-4 py-3 text-xs text-frost-muted">
-              <p className="font-semibold text-frost-text">Prototype Scope</p>
-              <p className="mt-1">Historical train: 2021–2023</p>
-              <p>Validation: 2024</p>
-              <p>Independent test: {evalPeriod}</p>
+              <p className="font-semibold text-frost-text">Expanded research scope</p>
+              <p className="mt-1">15 NOAA station cities</p>
+              <p>Historical train: 2021–2023</p>
+              <p>Independent test: Jan 1–Aug 24, 2025</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Dataset & System Statistics */}
+      <details className="rounded-xl border border-frost-border p-4">
+        <summary className="cursor-pointer font-semibold text-frost-accent">
+          Historical five-city benchmark — dataset and model results
+        </summary>
+        <p className="mt-2 text-xs text-frost-muted">
+          Retained as a separate historical reference. These figures are not the primary expanded
+          experiment.
+        </p>
+        <div className="mt-4 space-y-6">
+
+      {/* Historical five-city dataset and system statistics */}
       <section aria-labelledby="stats-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="stats-heading" className="text-sm font-semibold tracking-wide text-frost-text">
@@ -207,7 +224,7 @@ export function OverviewPage() {
         </div>
       </section>
 
-      {/* Independent 2025 Historical Model Performance */}
+      {/* Historical five-city independent 2025 model performance */}
       <section aria-labelledby="perf-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="perf-heading" className="text-sm font-semibold tracking-wide text-frost-text">
@@ -290,6 +307,8 @@ export function OverviewPage() {
           </Card>
         </div>
       </section>
+        </div>
+      </details>
 
       {/* Live System Status */}
       <section aria-labelledby="status-heading">

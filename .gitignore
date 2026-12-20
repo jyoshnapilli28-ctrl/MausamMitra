@@ -57,3 +57,6 @@ dist/
 /data/geospatial/boundaries/
 
 /data/geospatial/localities/
+
+# Historical research expansion datasets
+/data/winter_expansion/

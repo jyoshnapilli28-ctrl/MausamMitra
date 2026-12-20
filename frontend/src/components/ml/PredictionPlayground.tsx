@@ -10,7 +10,8 @@ import {
 } from '@/components/ui/Card';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { CLEANED_DATASET_METADATA } from '@/data/cleanedMetadata.generated';
+import { RESEARCH_COVERAGE_LABEL } from '@/config/env';
+import { WINTER_EXPANSION } from '@/data/winterExpansion.generated';
 import { useMlPredict } from '@/hooks/useMlPredict';
 import {
   formatExperimentalScore,
@@ -18,7 +19,7 @@ import {
   formatPercent,
   formatVisibilityMeters,
 } from '@/lib/format';
-import { isInsidePilotRegion, isValidLatitude, isValidLongitude } from '@/lib/geo';
+import { isInsideResearchCoverage, isValidLatitude, isValidLongitude } from '@/lib/geo';
 import {
   awareIsoToUtcIso,
   formatIstTimestamp,
@@ -34,14 +35,6 @@ interface PlaygroundFormState {
   wind_speed_ms: string;
   istLocal: string;
 }
-
-const FALLBACK_STATIONS = [
-  { city: 'Amritsar', latitude: 31.709594, longitude: 74.797264 },
-  { city: 'Chandigarh', latitude: 30.7333333, longitude: 76.8833333 },
-  { city: 'Delhi', latitude: 28.5665, longitude: 77.103088 },
-  { city: 'Lucknow', latitude: 26.760594, longitude: 80.889339 },
-  { city: 'Varanasi', latitude: 25.45, longitude: 82.8666666 },
-];
 
 const SYNTHETIC_EXAMPLES = [
   {
@@ -67,14 +60,11 @@ function getInitialIst(): string {
 
 export function PredictionPlayground() {
   const stations = useMemo(() => {
-    if (CLEANED_DATASET_METADATA.by_station.length > 0) {
-      return CLEANED_DATASET_METADATA.by_station.map((s) => ({
-        city: s.city,
-        latitude: s.latitude,
-        longitude: s.longitude,
-      }));
-    }
-    return FALLBACK_STATIONS;
+    return WINTER_EXPANSION.stations.map((station) => ({
+      city: station.city,
+      latitude: station.latitude,
+      longitude: station.longitude,
+    }));
   }, []);
 
   const defaultStation = stations.find((s) => s.city === 'Delhi') ?? stations[0]!;
@@ -100,7 +90,7 @@ export function PredictionPlayground() {
     return null;
   }, [form.latitude, form.longitude]);
 
-  const outsidePilotRegion = parsedCoords ? !isInsidePilotRegion(parsedCoords) : false;
+  const outsideResearchCoverage = parsedCoords ? !isInsideResearchCoverage(parsedCoords) : false;
 
   const updateField = (key: keyof PlaygroundFormState, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -226,7 +216,7 @@ export function PredictionPlayground() {
 
       <CardContent className="space-y-5">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-frost-subtle">Pilot station presets:</span>
+          <span className="text-frost-subtle">Expanded experiment station presets:</span>
           {stations.map((station) => (
             <button
               key={station.city}
@@ -325,20 +315,22 @@ export function PredictionPlayground() {
                 className="frost-num w-full rounded-lg border border-frost-border bg-frost-bg px-3 py-2 font-mono text-sm text-frost-text focus:border-frost-accent focus:outline-none"
               />
               {previewUtc ? (
-                <span className="block font-mono text-[11px] text-frost-subtle">
-                  UTC: {previewUtc}
-                </span>
+                <details className="text-[11px] text-frost-subtle">
+                  <summary className="cursor-pointer">Technical timestamp details</summary>
+                  <span className="mt-1 block font-mono">UTC: {previewUtc}</span>
+                </details>
               ) : null}
             </label>
           </div>
 
-          {outsidePilotRegion ? (
+          {outsideResearchCoverage ? (
             <div className="flex items-start gap-2 rounded-lg border border-frost-warn/35 bg-frost-warn/10 px-3.5 py-2.5 text-xs text-amber-100">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-frost-warn" aria-hidden="true" />
               <p>
-                These coordinates are outside the historical Northern India pilot region
-                (24°–33°N, 73°–85°E). The backend may accept them, but the models have no regional
-                training or validation support outside the pilot stations.
+                These coordinates are outside the 15-station research inference envelope
+                ({RESEARCH_COVERAGE_LABEL}). The backend rejects out-of-envelope predictions.
+                Coordinates inside the envelope are still experimental spatial interpolation, not
+                independent validation between stations.
               </p>
             </div>
           ) : null}
@@ -408,7 +400,9 @@ export function PredictionPlayground() {
                 Experimental Live Inference Output
               </h3>
               <StatusBadge tone="experimental">
-                {result.model_version} · Not Forecast-Validated
+                {result.model_experiment ?? result.model_version}
+                {result.regression_model ? ` · ${result.regression_model}` : ''}
+                {' · Not Forecast-Validated'}
               </StatusBadge>
             </div>
 

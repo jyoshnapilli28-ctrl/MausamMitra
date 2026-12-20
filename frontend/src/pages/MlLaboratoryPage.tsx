@@ -7,6 +7,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/AppShell';
+import { WinterRegressionBenchmark } from '@/components/research/WinterRegressionBenchmark';
 import { CalibrationChart } from '@/components/charts/CalibrationChart';
 import { CityMetricsChart } from '@/components/charts/CityMetricsChart';
 import { ConfusionMatrix } from '@/components/charts/ConfusionMatrix';
@@ -34,6 +35,8 @@ import {
   type CityTestMetricRow,
   type ValidationModelRow,
 } from '@/data/reportSnapshot.generated';
+import { WINTER_EXPANSION } from '@/data/winterExpansion.generated';
+import { WINTER_REGRESSORS } from '@/data/winterRegressors.generated';
 import { useBackendStatus } from '@/hooks/useBackendStatus';
 import { formatMetric, formatNumber, formatVisibilityMeters } from '@/lib/format';
 
@@ -48,6 +51,13 @@ export function MlLaboratoryPage() {
   );
 
   const operatingThreshold = REPORT_SNAPSHOT.final_test_metrics.threshold;
+  const expandedClassifierValidation = WINTER_REGRESSORS.classifier.validation;
+  const expandedClassifierTest = WINTER_REGRESSORS.classifier.test.find(
+    (row) =>
+      row.model === 'expanded_15' &&
+      row.scope === 'all_15' &&
+      row.season === 'all_2025'
+  );
   const activeMetrics =
     subset === 'overall'
       ? REPORT_SNAPSHOT.final_test_metrics.overall
@@ -180,6 +190,9 @@ export function MlLaboratoryPage() {
       title="ML Laboratory"
       subtitle="Historical model evaluation, threshold & calibration analysis, and experimental inference playground"
     >
+      <WinterRegressionBenchmark />
+      <h2 className="text-lg font-semibold text-frost-muted">Expanded experiment runtime</h2>
+
       {/* 1. Model Architecture & Live Metadata */}
       <Card>
         <CardHeader className="flex flex-wrap items-start justify-between gap-3">
@@ -260,9 +273,10 @@ export function MlLaboratoryPage() {
             <div className="rounded-lg border border-frost-border bg-frost-bg/50 p-3">
               <p className="text-frost-subtle">Model Version & Threshold</p>
               <p className="frost-num mt-1 font-mono font-semibold text-frost-text">
-                {status.modelInfo?.model_version ?? '1.0.0-experimental'} ·{' '}
+                {status.modelInfo?.model_version ?? WINTER_EXPANSION.model.experimentId} ·{' '}
                 {formatMetric(
-                  status.modelInfo?.classification_threshold ?? operatingThreshold,
+                  status.modelInfo?.classification_threshold ??
+                    WINTER_EXPANSION.model.classificationThreshold,
                   2
                 )}
               </p>
@@ -279,38 +293,114 @@ export function MlLaboratoryPage() {
           <div className="rounded-lg border border-frost-border bg-frost-bg/40 p-3 text-xs text-frost-muted">
             <p>
               <strong className="text-frost-text">Periods:</strong> Train{' '}
-              {(status.modelInfo?.training_years ?? REPORT_SNAPSHOT.provenance.training_years).join(
-                ', '
-              )}{' '}
-              · Validation {status.modelInfo?.validation_year ?? REPORT_SNAPSHOT.provenance.validation_year}{' '}
-              · Independent Test {REPORT_SNAPSHOT.final_test_metrics.evaluation_period}
+              {(status.modelInfo?.training_years ?? WINTER_EXPANSION.trainingYears).join(', ')}{' '}
+              · Validation {status.modelInfo?.validation_year ?? WINTER_EXPANSION.validationYear}{' '}
+              · Independent Test 2025-01-01 through 2025-08-24 (partial year)
             </p>
             <p className="mt-1.5">
               <strong className="text-frost-text">
                 Features ({status.modelInfo?.feature_count ?? 11}):
               </strong>{' '}
               <span className="font-mono text-[11px] text-frost-accent-alt">
-                {(
-                  status.modelInfo?.features ?? [
-                    'latitude',
-                    'longitude',
-                    'temperature_c',
-                    'dew_point_c',
-                    'wind_speed_ms',
-                    'relative_humidity',
-                    'dew_point_depression',
-                    'hour_sin',
-                    'hour_cos',
-                    'month_sin',
-                    'month_cos',
-                  ]
-                ).join(', ')}
+                {(status.modelInfo?.features ?? WINTER_EXPANSION.features).join(', ')}
               </span>
             </p>
           </div>
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>Dedicated Expanded Low-Visibility Classifier</CardTitle>
+          <CardDescription>
+            Independent binary classifier for visibility below 1,000 m, separate from the
+            regression-derived threshold metrics shown in the historical benchmark.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <MetricCard
+              label="Operating threshold"
+              value={formatMetric(expandedClassifierValidation.threshold, 2)}
+              detail="Selected on 2024 validation data"
+              provenance="historical"
+            />
+            <MetricCard
+              label="2024 validation ROC-AUC"
+              value={formatMetric(expandedClassifierValidation.roc_auc, 4)}
+              detail="Ranking metric, not accuracy"
+              provenance="historical"
+            />
+            <MetricCard
+              label="2024 validation recall"
+              value={formatMetric(expandedClassifierValidation.recall, 4)}
+              detail="Dedicated classifier"
+              provenance="historical"
+            />
+            <MetricCard
+              label="2024 validation F1"
+              value={formatMetric(expandedClassifierValidation.f1, 4)}
+              detail="At the recorded threshold"
+              provenance="historical"
+            />
+          </div>
+
+          {expandedClassifierTest ? (
+            <>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <MetricCard
+                  label="Independent test samples"
+                  value={formatNumber(expandedClassifierTest.samples)}
+                  detail="2025 through August 24"
+                  provenance="historical"
+                />
+                <MetricCard
+                  label="Test positives"
+                  value={formatNumber(expandedClassifierTest.positive_cases)}
+                  detail="Observed visibility below 1,000 m"
+                  provenance="historical"
+                />
+                <MetricCard
+                  label="Test ROC-AUC"
+                  value={formatMetric(expandedClassifierTest.roc_auc, 4)}
+                  detail="Ranking metric, not accuracy"
+                  provenance="historical"
+                />
+                <MetricCard
+                  label="Test Brier score"
+                  value={formatMetric(expandedClassifierTest.brier_score, 4)}
+                  detail="Scores are not calibrated probabilities"
+                  provenance="historical"
+                />
+              </div>
+              <ConfusionMatrix
+                truePositives={expandedClassifierTest.true_positives}
+                trueNegatives={expandedClassifierTest.true_negatives}
+                falsePositives={expandedClassifierTest.false_positives}
+                falseNegatives={expandedClassifierTest.false_negatives}
+                subsetLabel="Expanded 15-station independent test"
+              />
+            </>
+          ) : (
+            <AlertBanner variant="warning" title="Expanded classifier test metrics unavailable">
+              The generated research manifest does not include all-15-station 2025 classifier
+              metrics. No test results are substituted.
+            </AlertBanner>
+          )}
+
+          <p className="text-xs leading-relaxed text-frost-muted">
+            The independent 2025 test is partial-year station data, not forecast validation. The
+            threshold is an experimental operating point and classifier scores are not event,
+            accident, or travel-risk probabilities.
+          </p>
+        </CardContent>
+      </Card>
+
+      <details className="rounded-xl border border-frost-border p-4">
+        <summary className="cursor-pointer font-semibold text-frost-accent">
+          Historical five-station model diagnostics and threshold analysis
+        </summary>
+        <div className="mt-4 space-y-5">
       {/* 2. Regression Model Evaluation */}
       <Card>
         <CardHeader>
@@ -651,7 +741,10 @@ export function MlLaboratoryPage() {
         </CardContent>
       </Card>
 
-      {/* 8. Experimental Prediction Playground */}
+        </div>
+      </details>
+
+      <h2 className="text-lg font-semibold text-frost-muted">Experimental inference playground</h2>
       <PredictionPlayground />
 
       {/* Scientific Limitations */}

@@ -23,10 +23,10 @@ afterEach(() => {
 
 describe('API error parsing', () => {
   it('parses HTTP 422 string detail', () => {
-    const err = parseHttpError(422, { detail: 'Outside experimental pilot region' });
+    const err = parseHttpError(422, { detail: 'Outside research station-coordinate envelope' });
     expect(err.kind).toBe('validation');
     expect(err.status).toBe(422);
-    expect(err.message).toBe('Outside experimental pilot region');
+    expect(err.message).toBe('Outside research station-coordinate envelope');
   });
 
   it('parses HTTP 422 Pydantic validation error array', () => {

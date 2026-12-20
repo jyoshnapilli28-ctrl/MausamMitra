@@ -9,6 +9,8 @@ import {
   X,
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import { RESEARCH_ROUTES } from '@/config/brand';
+import { RESEARCH_COVERAGE_LABEL, RESEARCH_STATIONS } from '@/config/env';
 
 export interface NavItem {
   to: string;
@@ -17,48 +19,58 @@ export interface NavItem {
   Icon: typeof Activity;
 }
 
-export const NAV_ITEMS: NavItem[] = [
+export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
-    to: '/research',
-    label: 'Overview',
-    description: 'System status & verified summary',
-    Icon: Activity,
+    label: 'Research',
+    items: [
+      {
+        to: RESEARCH_ROUTES.overview,
+        label: 'Overview',
+        description: 'Objective, findings & system status',
+        Icon: Activity,
+      },
+      {
+        to: RESEARCH_ROUTES.winter,
+        label: 'Winter Intelligence',
+        description: 'Regional station evidence',
+        Icon: Snowflake,
+      },
+      {
+        to: RESEARCH_ROUTES.data,
+        label: 'Data Explorer',
+        description: 'NOAA data & exploratory analysis',
+        Icon: Database,
+      },
+      {
+        to: RESEARCH_ROUTES.mlLab,
+        label: 'ML Laboratory',
+        description: 'Benchmarks & model evaluation',
+        Icon: FlaskConical,
+      },
+      {
+        to: RESEARCH_ROUTES.methodology,
+        label: 'Methodology',
+        description: 'Workflow, limitations & attribution',
+        Icon: BookOpen,
+      },
+    ],
   },
   {
-    to: '/research/winter-intelligence',
-    label: 'Winter Intelligence',
-    description: 'Indian regions & pilot cities',
-    Icon: Snowflake,
-  },
-  {
-    to: '/research/spatial',
-    label: 'Spatial Workspace',
-    description: 'Route sampling & visibility profile',
-    Icon: MapIcon,
-  },
-  {
-    to: '/research/scenarios',
-    label: 'Scenario Comparison',
-    description: 'Compare 2–3 reference times',
-    Icon: Clock,
-  },
-  {
-    to: '/research/ml-lab',
-    label: 'ML Laboratory',
-    description: 'Evaluation metrics & playground',
-    Icon: FlaskConical,
-  },
-  {
-    to: '/research/data',
-    label: 'Data Explorer',
-    description: 'NOAA dataset & EDA figures',
-    Icon: Database,
-  },
-  {
-    to: '/research/methodology',
-    label: 'Methodology',
-    description: 'Pipeline, limits & attribution',
-    Icon: BookOpen,
+    label: 'Experimental Workspace',
+    items: [
+      {
+        to: RESEARCH_ROUTES.spatial,
+        label: 'Spatial Workspace',
+        description: 'Route weather sampling',
+        Icon: MapIcon,
+      },
+      {
+        to: RESEARCH_ROUTES.scenarios,
+        label: 'Scenario Comparison',
+        description: 'Compare reference times',
+        Icon: Clock,
+      },
+    ],
   },
 ];
 
@@ -83,47 +95,60 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
 
-      <nav aria-label="Primary navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {NAV_ITEMS.map(({ to, label, description, Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === '/research'}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              [
-                'group flex items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors duration-150',
-                isActive
-                  ? 'border-frost-accent/40 bg-frost-accent/15 text-frost-accent-alt'
-                  : 'border-transparent text-frost-muted hover:border-frost-border hover:bg-frost-elevated/60 hover:text-frost-text',
-              ].join(' ')
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Icon
-                  aria-hidden="true"
-                  className={`mt-0.5 h-4 w-4 shrink-0 ${
-                    isActive ? 'text-frost-accent' : 'text-frost-subtle group-hover:text-frost-text'
-                  }`}
-                />
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium leading-tight">{label}</span>
-                  <span className="mt-0.5 block text-[11px] leading-snug text-frost-subtle">
-                    {description}
-                  </span>
-                </span>
-              </>
-            )}
-          </NavLink>
+      <div className="border-b border-frost-border px-5 py-3">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-frost-subtle">
+          Research coverage
+        </p>
+        <p className="mt-1 text-xs text-frost-text">
+          {RESEARCH_STATIONS.length} station locations
+        </p>
+        <p className="mt-0.5 text-[10px] leading-snug text-frost-subtle">
+          {RESEARCH_COVERAGE_LABEL} · station-coordinate envelope
+        </p>
+      </div>
+
+      <nav aria-label="Primary navigation" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        {NAV_GROUPS.map(({ label: groupLabel, items }) => (
+          <div key={groupLabel} className="space-y-1">
+            <h2 className="px-3 text-[10px] font-semibold uppercase tracking-wider text-frost-subtle">
+              {groupLabel}
+            </h2>
+            {items.map(({ to, label, description, Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === RESEARCH_ROUTES.overview}
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                  [
+                    'group flex items-start gap-3 rounded-lg border px-3 py-2 transition-colors duration-150',
+                    isActive
+                      ? 'border-frost-accent/40 bg-frost-accent/15 text-frost-accent-alt'
+                      : 'border-transparent text-frost-muted hover:border-frost-border hover:bg-frost-elevated/60 hover:text-frost-text',
+                  ].join(' ')
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon
+                      aria-hidden="true"
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${
+                        isActive ? 'text-frost-accent' : 'text-frost-subtle group-hover:text-frost-text'
+                      }`}
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium leading-tight">{label}</span>
+                      <span className="mt-0.5 block text-[11px] leading-snug text-frost-subtle">
+                        {description}
+                      </span>
+                    </span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
-
-      <div className="border-t border-frost-border px-4 py-3 text-[11px] leading-relaxed text-frost-subtle">
-        <p className="font-medium text-frost-muted">Pilot Region</p>
-        <p className="frost-num mt-0.5 font-mono">24°–33°N, 73°–85°E</p>
-        <p className="mt-0.5">Northern India · IST (UTC+05:30)</p>
-      </div>
     </div>
   );
 }

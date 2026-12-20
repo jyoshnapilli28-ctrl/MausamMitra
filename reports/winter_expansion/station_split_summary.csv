@@ -1,0 +1,46 @@
+city,split,observations
+Agra,Independent test (partial),288
+Agra,Training,1118
+Agra,Validation,1810
+Ambala,Independent test (partial),1842
+Ambala,Training,8565
+Ambala,Validation,2712
+Amritsar,Independent test (partial),10761
+Amritsar,Training,48733
+Amritsar,Validation,15645
+Chandigarh,Independent test (partial),1819
+Chandigarh,Training,8451
+Chandigarh,Validation,2675
+Delhi,Independent test (partial),11072
+Delhi,Training,51053
+Delhi,Validation,16740
+Gaya,Independent test (partial),6531
+Gaya,Training,32907
+Gaya,Validation,8619
+Gorakhpur,Independent test (partial),1879
+Gorakhpur,Training,9456
+Gorakhpur,Validation,4115
+Guwahati,Independent test (partial),10736
+Guwahati,Training,47893
+Guwahati,Validation,15943
+Hisar,Independent test (partial),1764
+Hisar,Training,8278
+Hisar,Validation,2655
+Kanpur,Independent test (partial),374
+Kanpur,Training,1808
+Kanpur,Validation,608
+Lucknow,Independent test (partial),9701
+Lucknow,Training,50092
+Lucknow,Validation,14349
+Ludhiana,Independent test (partial),889
+Ludhiana,Training,4250
+Ludhiana,Validation,1311
+Patiala,Independent test (partial),1861
+Patiala,Training,8471
+Patiala,Validation,2739
+Patna,Independent test (partial),10667
+Patna,Training,51669
+Patna,Validation,16582
+Varanasi,Independent test (partial),8683
+Varanasi,Training,42055
+Varanasi,Validation,15484

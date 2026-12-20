@@ -4,6 +4,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { ScenarioComparisonChart } from '@/components/charts/ScenarioComparisonChart';
 import { VisibilityProfileChart } from '@/components/charts/VisibilityProfileChart';
 import { RouteMap } from '@/components/map/RouteMap';
+import { RouteDistanceFeedback } from '@/components/spatial/RouteDistanceFeedback';
 import { AnalysisErrorState } from '@/components/spatial/AnalysisErrorState';
 import { CoverageSummary } from '@/components/spatial/CoverageSummary';
 import {
@@ -26,7 +27,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { MetricCard } from '@/components/ui/MetricCard';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { PROTOTYPE_LIMITS } from '@/config/env';
+import { PROTOTYPE_LIMITS, RESEARCH_COVERAGE_LABEL } from '@/config/env';
 import { useScenarioCompare } from '@/hooks/useScenarioCompare';
 import {
   formatDistanceKm,
@@ -35,7 +36,12 @@ import {
   formatPercent,
   formatVisibilityMeters,
 } from '@/lib/format';
-import { areCoordinatesEqual, isInsidePilotRegion } from '@/lib/geo';
+import {
+  areCoordinatesEqual,
+  geodesicDistanceKm,
+  isInsideResearchCoverage,
+  isWithinPrototypeGeodesicLimit,
+} from '@/lib/geo';
 import {
   formatIstTimestamp,
   hasDuplicateTimestamps,
@@ -108,11 +114,20 @@ export function ScenarioComparisonPage() {
     if (origin && destination && areCoordinatesEqual(origin.coordinates, destination.coordinates)) {
       errors.push('Origin and destination coordinates must differ.');
     }
-    if (origin && !isInsidePilotRegion(origin.coordinates)) {
-      errors.push('Origin is outside the Northern India pilot bounds (24°–33°N, 73°–85°E).');
+    if (origin && !isInsideResearchCoverage(origin.coordinates)) {
+      errors.push(`Origin is outside the 15-station research envelope (${RESEARCH_COVERAGE_LABEL}).`);
     }
-    if (destination && !isInsidePilotRegion(destination.coordinates)) {
-      errors.push('Destination is outside the Northern India pilot bounds (24°–33°N, 73°–85°E).');
+    if (destination && !isInsideResearchCoverage(destination.coordinates)) {
+      errors.push(`Destination is outside the 15-station research envelope (${RESEARCH_COVERAGE_LABEL}).`);
+    }
+    if (
+      origin &&
+      destination &&
+      !isWithinPrototypeGeodesicLimit(origin.coordinates, destination.coordinates)
+    ) {
+      errors.push(
+        `Straight-line distance is ${geodesicDistanceKm(origin.coordinates, destination.coordinates).toFixed(1)} km, above the ${PROTOTYPE_LIMITS.maxDistanceKm} km pre-check limit. Choose a closer location pair.`
+      );
     }
 
     const awareTimes: string[] = [];
@@ -174,8 +189,10 @@ export function ScenarioComparisonPage() {
             <CardTitle>Scenario Configuration</CardTitle>
             <CardDescription>
               Compares 2 or 3 distinct future reference times on the{' '}
-              <strong>first returned OSRM route only</strong> (max 32 samples, ≤ 600 km). Does not
-              recommend a departure time or safest option.
+              <strong>first returned OSRM route only</strong> (max 32 samples, ≤ 600 km). The
+              15-station research envelope is not uniform spatial validation; intermediate route
+              estimates may have partial coverage. Does not recommend a departure time or safest
+              option.
             </CardDescription>
           </div>
           <StatusBadge tone="neutral">Routes[0] Only · Strict [now, now + 24h]</StatusBadge>
@@ -188,6 +205,7 @@ export function ScenarioComparisonPage() {
               title="Origin"
               value={origin}
               onChange={setOrigin}
+              compatibleWith={destination}
             />
             <div className="flex items-center justify-center">
               <button
@@ -204,8 +222,13 @@ export function ScenarioComparisonPage() {
               title="Destination"
               value={destination}
               onChange={setDestination}
+              compatibleWith={origin}
             />
           </div>
+          <RouteDistanceFeedback
+            origin={origin?.coordinates ?? null}
+            destination={destination?.coordinates ?? null}
+          />
 
           <div className="space-y-3 rounded-lg border border-frost-border bg-frost-bg/45 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -325,7 +348,7 @@ export function ScenarioComparisonPage() {
         <EmptyState
           icon={<Clock className="h-5 w-5" />}
           title="No scenario comparison run yet"
-          description="Select an origin and destination in the pilot region and enter 2 or 3 distinct future IST reference times to compare weather estimates neutrally."
+          description="Select locations inside the research station-coordinate envelope and within the straight-line pre-check limit. OSRM's road-route distance is checked separately against the 600 km cap; enter 2 or 3 distinct future IST reference times to compare weather estimates neutrally."
         />
       ) : null}
 

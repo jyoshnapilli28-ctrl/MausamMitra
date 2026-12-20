@@ -10,6 +10,7 @@ import {
   formatVisibilityMeters,
 } from '@/lib/format';
 import { formatIstTimestamp } from '@/lib/time';
+import { TableScrollArea } from '@/components/ui/TableScrollArea';
 
 interface SampleTableProps {
   samples: ExposureSample[];
@@ -23,7 +24,10 @@ export function SampleTable({
   onSelectSample,
 }: SampleTableProps) {
   return (
-    <div className="max-h-96 overflow-x-auto overflow-y-auto rounded-lg border border-frost-border bg-frost-bg/40">
+    <TableScrollArea
+      label="Weather and experimental ML visibility samples along route"
+      className="max-h-96 overflow-y-auto"
+    >
       <table className="min-w-full border-collapse text-xs">
         <caption className="sr-only">
           Weather and experimental ML visibility samples along route
@@ -140,6 +144,6 @@ export function SampleTable({
           )}
         </tbody>
       </table>
-    </div>
+    </TableScrollArea>
   );
 }
