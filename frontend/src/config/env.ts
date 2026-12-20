@@ -1,7 +1,11 @@
 import { WINTER_EXPANSION } from '@/data/winterExpansion.generated';
 
+const configuredApiOrigin = import.meta.env.VITE_API_BASE_URL;
+
 export const API_CONFIG = {
-  baseUrl: (import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000').replace(/\/+$/, ''),
+  baseUrl: (configuredApiOrigin === 'same-origin'
+    ? window.location.origin
+    : configuredApiOrigin ?? 'http://127.0.0.1:8000').replace(/\/+$/, ''),
   timeoutMs: parsePositiveInt(import.meta.env.VITE_API_TIMEOUT_MS, 30_000),
   analysisTimeoutMs: parsePositiveInt(import.meta.env.VITE_ANALYSIS_TIMEOUT_MS, 180_000),
 } as const;
